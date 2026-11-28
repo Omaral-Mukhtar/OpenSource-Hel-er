@@ -41,7 +41,7 @@ and real browser screenshots under [`screenshots/`](../screenshots).
 | Rubric requirement | Artifact | Evidence |
 |---|---|---|
 | Full PM2 diagram → code / test / pipeline / Jira matrix | [`docs/qa/pm2-traceability.md`](qa/pm2-traceability.md), [`05-traceability.md`](engineering/diagrams/05-traceability.md) | All 5 Object, 5 Sequence, 5 Collaboration, 6 State diagrams + Class diagram + 62 Jira stories mapped 1-to-1 |
-| Traceability review screenshots | [`screenshots/`](../screenshots) | `14-traceability-object-sequence-collaboration.png`, `15-traceability-state-diagrams.png`, `16-traceability-architecture-devops-jira.png` |
+| Traceability review screenshots | [`screenshots/`](../screenshots) | `14-traceability-github-scenarios-1-to-3.png`, `15-traceability-github-scenarios-3-to-5.png`, `16-traceability-github-state-and-jira.png` |
 
 ## Commands
 
