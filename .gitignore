@@ -7,6 +7,9 @@ node_modules/
 out/
 dist/
 build/
+target/
+coverage/
+.scannerwork/
 .turbo/
 *.tsbuildinfo
 
