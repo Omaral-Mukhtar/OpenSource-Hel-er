@@ -36,6 +36,13 @@ and real browser screenshots under [`screenshots/`](../screenshots).
 | Short comparison to GitHub Actions | [`docs/qa/jenkins.md`](qa/jenkins.md#github-actions-vs-jenkins) | comparison table |
 | Jenkins screenshots | [`screenshots/`](../screenshots), [`docs/qa/screenshots/`](qa/screenshots) | green job + build + test results + JaCoCo |
 
+## 9 — Design → Code Mapping (Part D — Traceability) — 10 marks
+
+| Rubric requirement | Artifact | Evidence |
+|---|---|---|
+| Full PM2 diagram → code / test / pipeline / Jira matrix | [`docs/qa/pm2-traceability.md`](qa/pm2-traceability.md), [`05-traceability.md`](engineering/diagrams/05-traceability.md) | All 5 Object, 5 Sequence, 5 Collaboration, 6 State diagrams + Class diagram + 62 Jira stories mapped 1-to-1 |
+| Traceability review screenshots | [`screenshots/`](../screenshots) | `14-traceability-object-sequence-collaboration.png`, `15-traceability-state-diagrams.png`, `16-traceability-architecture-devops-jira.png` |
+
 ## Commands
 
 ```bash
