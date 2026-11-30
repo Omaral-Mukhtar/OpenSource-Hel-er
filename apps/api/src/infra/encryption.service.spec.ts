@@ -1,3 +1,9 @@
+jest.mock('../config/env', () => ({
+  getEnv: () => ({
+    GITHUB_TOKEN_ENC_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+  }),
+}));
+
 import { EncryptionService } from './encryption.service';
 
 describe('EncryptionService', () => {
