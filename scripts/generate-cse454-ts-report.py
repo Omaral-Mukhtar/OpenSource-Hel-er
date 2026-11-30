@@ -20,8 +20,22 @@ OUT_DOCX = DOCS / "CSE454_Test_Report_TypeScript_Final.docx"
 OUT_PDF = DOCS / "CSE454_Test_Report_TypeScript_Final.pdf"
 REPO_URL = "https://github.com/Slim-Hady/OpenPath"
 BRANCH = "qa/cse454-report-ci"
-CI_URL = "https://github.com/Slim-Hady/OpenPath/actions/runs/46508820194"
-CI_SCREENSHOT = ROOT / "screenshots" / "17-ci-fresh-run.png"
+CI_RUNS = [
+    (
+        "Slim-Hady/OpenPath",
+        "run #3",
+        "9fca1de",
+        "https://github.com/Slim-Hady/OpenPath/actions/runs/46537232928",
+        ROOT / "screenshots" / "27-github-actions-typescript-success.png",
+    ),
+    (
+        "Omaral-Mukhtar/OpenSource-Hel-er",
+        "run #34",
+        "2b7f31c",
+        "https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/46537266953",
+        ROOT / "screenshots" / "28-github-actions-omar-main-success.png",
+    ),
+]
 JEST_SCREENSHOTS = [
     (
         "23-jest-coverage-overview.png",
@@ -554,21 +568,21 @@ def add_results(doc) -> None:
     add_code(doc, "pnpm --filter @osh/web test")
     doc.add_heading("Pipeline screenshot", level=2)
     doc.add_paragraph(
-        "This genuine GitHub Actions screenshot is from run #1 on commit 4627908. It shows the test-api and test-web jobs passing. "
-        "It predates the local TC-ID-only test-name edits and is not represented as a pipeline run of the current uncommitted worktree."
+        "These genuine GitHub Actions screenshots show successful CI for the pushed TypeScript test/report commits on both branches. "
+        "The runs passed lint/typecheck, contract tests, API and web tests, integration tests, and all three Docker builds."
     )
-    if not CI_SCREENSHOT.exists():
-        raise FileNotFoundError(CI_SCREENSHOT)
-    doc.add_picture(str(CI_SCREENSHOT), width=Inches(6.5))
-    caption = doc.add_paragraph(
-        f"Figure 1. GitHub Actions run #1: test-api and test-web passed. Source: {CI_URL}. "
-        "The screenshot is an existing real pipeline capture, not a recreated image."
-    )
-    caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    for run in caption.runs:
-        run.italic = True
-        run.font.size = Pt(8)
-        run.font.color.rgb = RGBColor.from_string(GREY)
+    for index, (repository, run_number, commit, url, screenshot) in enumerate(CI_RUNS, 1):
+        if not screenshot.exists():
+            raise FileNotFoundError(screenshot)
+        doc.add_picture(str(screenshot), width=Inches(6.5))
+        caption = doc.add_paragraph(
+            f"Figure {index}. {repository} {run_number}, commit {commit}: all required jobs passed. Source: {url}."
+        )
+        caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        for run in caption.runs:
+            run.italic = True
+            run.font.size = Pt(8)
+            run.font.color.rgb = RGBColor.from_string(GREY)
     doc.add_heading("Conclusion and limitations", level=2)
     doc.add_paragraph(
         "All 42 API Jest tests and 24 web Vitest tests passed locally. The report's 11 API case groups map to FR-1, FR-2, "
@@ -576,8 +590,9 @@ def add_results(doc) -> None:
         "Provider-dependent and end-to-end behaviors still require separate manual or integration evidence."
     )
     doc.add_paragraph(
-        "Submission check: commit and push the TC-ID test-name edits if the grader will follow the repository links. "
-        "The CI screenshot is real but is from the prior committed revision; run CI on the submitted revision for matching pipeline evidence."
+        "Submission evidence: both branch screenshots are real captures from successful CI runs on commits containing the reported "
+        "TypeScript tests. The fork run is commit 9fca1de; Omar's main run is commit 2b7f31c. CI does not establish that the tests "
+        "cover every behavior or replace the assignment's manual checks."
     )
 
 
