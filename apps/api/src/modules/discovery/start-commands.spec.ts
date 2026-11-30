@@ -1,7 +1,7 @@
 import { buildStartCommands } from './start-commands';
 
 describe('buildStartCommands', () => {
-  it('builds the clone, branch and pnpm loop for a Node repository', () => {
+  it('TC-06 builds the clone, branch and pnpm loop for a Node repository', () => {
     const commands = buildStartCommands({
       repoFullName: 'acme/widgets',
       cloneUrl: 'https://github.com/acme/widgets.git',
@@ -19,7 +19,7 @@ describe('buildStartCommands', () => {
     ]);
   });
 
-  it('uses npm ci when the lockfile is package-lock.json', () => {
+  it('TC-06 uses npm ci when the lockfile is package-lock.json', () => {
     const commands = buildStartCommands({
       repoFullName: 'acme/plain',
       cloneUrl: 'https://github.com/acme/plain.git',
@@ -32,7 +32,7 @@ describe('buildStartCommands', () => {
     expect(commands.map((entry) => entry.command)).not.toContain('npm test');
   });
 
-  it('sets up a Python virtualenv and pytest', () => {
+  it('TC-06 sets up a Python virtualenv and pytest', () => {
     const commands = buildStartCommands({
       repoFullName: 'acme/py',
       cloneUrl: 'https://github.com/acme/py.git',
@@ -47,7 +47,7 @@ describe('buildStartCommands', () => {
     expect(values).toContain('pytest');
   });
 
-  it('stops at the branch when the repository has no manifest', () => {
+  it('TC-06 stops at the branch when the repository has no manifest', () => {
     const commands = buildStartCommands({
       repoFullName: 'acme/docs',
       cloneUrl: 'https://github.com/acme/docs.git',

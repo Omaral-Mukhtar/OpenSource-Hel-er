@@ -49,7 +49,7 @@ function setup() {
 }
 
 describe('SelectionService.update', () => {
-  it('creates an in-app notification when the status changes', async () => {
+  it('TC-08 creates an in-app notification when the status changes', async () => {
     const { service, notifications } = setup();
     await service.update('u1', 's1', { status: 'PR_OPEN' });
     expect(notifications.create).toHaveBeenCalledWith(
@@ -61,7 +61,7 @@ describe('SelectionService.update', () => {
     );
   });
 
-  it('does not notify when only the note changes', async () => {
+  it('TC-08 does not notify when only the note changes', async () => {
     const { service, notifications } = setup();
     await service.update('u1', 's1', { note: 'Started reading the guide' });
     expect(notifications.create).not.toHaveBeenCalled();

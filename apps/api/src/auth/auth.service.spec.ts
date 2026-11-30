@@ -1,7 +1,7 @@
 import { canLinkByEmail } from './auth.service';
 
 describe('email account linking', () => {
-  it('links only when the provider marks the email verified', () => {
+  it('TC-01 links only when the provider marks the email verified', () => {
     expect(canLinkByEmail({ sub: 'a', email: 'a@example.com', email_verified: true })).toBe(true);
     expect(
       canLinkByEmail({

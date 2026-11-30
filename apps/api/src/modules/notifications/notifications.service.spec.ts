@@ -37,13 +37,13 @@ describe('NotificationsService frequency', () => {
     return { service, queue, prisma };
   }
 
-  it('enqueues email immediately for INSTANT', async () => {
+  it('TC-09 enqueues email immediately for INSTANT', async () => {
     const { service, queue } = setup('INSTANT');
     await service.create({ userId: 'u1', type: 'SYSTEM', title: 'Title', body: 'Body' });
     expect(queue.add).toHaveBeenCalledTimes(1);
   });
 
-  it('does not enqueue immediate email for DAILY or WEEKLY', async () => {
+  it('TC-09 does not enqueue immediate email for DAILY or WEEKLY', async () => {
     for (const frequency of ['DAILY', 'WEEKLY'] as const) {
       const { service, queue } = setup(frequency);
       await service.create({ userId: 'u1', type: 'SYSTEM', title: 'Title', body: 'Body' });
@@ -51,7 +51,7 @@ describe('NotificationsService frequency', () => {
     }
   });
 
-  it('suppresses a disabled event type before insert', async () => {
+  it('TC-09 suppresses a disabled event type before insert', async () => {
     const { service, prisma } = setup('INSTANT');
     (prisma.notificationPreference.findUnique as jest.Mock).mockResolvedValue({
       userId: 'u1',

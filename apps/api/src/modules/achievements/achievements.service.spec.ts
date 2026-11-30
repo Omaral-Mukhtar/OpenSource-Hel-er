@@ -3,7 +3,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { NotificationsService } from '../notifications/notifications.service';
 
 describe('AchievementsService', () => {
-  it('awards FIRST_PR when an open PR exists, without waiting for a merge', async () => {
+  it('TC-11 awards FIRST_PR when an open PR exists, without waiting for a merge', async () => {
     const prisma = {
       badge: {
         findMany: jest.fn().mockResolvedValue([

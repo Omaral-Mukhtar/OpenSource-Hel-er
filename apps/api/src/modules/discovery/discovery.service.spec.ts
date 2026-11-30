@@ -20,7 +20,7 @@ const candidates = [1, 2, 3].map((n) => ({
 }));
 
 describe('DiscoveryService AI limits', () => {
-  it('propagates a token-limit 429 instead of returning a rules fallback', async () => {
+  it('TC-05 propagates a token-limit 429 instead of returning a rules fallback', async () => {
     const profile = {
       requireComplete: jest.fn().mockResolvedValue({
         experienceLevel: 'BEGINNER',
@@ -59,7 +59,7 @@ describe('DiscoveryService AI limits', () => {
 });
 
 describe('heuristicRank', () => {
-  it('rewards issues whose text matches a user-written skill', () => {
+  it('TC-05 rewards issues whose text matches a user-written skill', () => {
     const withSkill = { ...candidates[0]!, id: 'test/repo#10', number: 10, title: 'Add Prisma migration guide' };
     const withoutSkill = { ...candidates[1]!, id: 'test/repo#11', number: 11, title: 'Update the logo' };
     const ranked = heuristicRank([withoutSkill, withSkill], {
@@ -70,7 +70,7 @@ describe('heuristicRank', () => {
     expect(ranked[0]?.id).toBe(withSkill.id);
   });
 
-  it('keeps language and level scoring intact', () => {
+  it('TC-05 keeps language and level scoring intact', () => {
     const typed = { ...candidates[0]!, id: 'test/repo#12', number: 12, language: 'TypeScript' };
     const other = { ...candidates[1]!, id: 'test/repo#13', number: 13, language: 'Python' };
     const ranked = heuristicRank([other, typed], {
