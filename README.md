@@ -57,6 +57,20 @@ pnpm check:secrets                 # before every push
 Integration tests use a local `osh_test` database, never Supabase. The scoped script applies the migration first:
 `pnpm --filter @osh/api test:integration -- --runInBand`.
 
+### Course QA pipeline (JUnit + SonarQube + Jenkins)
+
+The CSE454 DevOps deliverables are isolated under `qa/` so they do not change
+the shipped TypeScript runtime:
+
+```bash
+mvn -B -f qa/java-domain/pom.xml verify   # JUnit 5 + Mockito + JaCoCo gate
+```
+
+- Pipeline: `.github/workflows/ci.yml` → `junit` and `sonarqube` jobs; mirror: `Jenkinsfile`.
+- SonarQube config: [`sonar-project.properties`](sonar-project.properties) and [`docs/qa/sonarqube.md`](docs/qa/sonarqube.md).
+- Fixtures/mocks: `docs/qa/junit-mockito.md`; comparison: `docs/qa/jenkins.md`.
+- Rubric mapping: [`docs/PM2.md`](docs/PM2.md).
+
 ## Deploy on Vercel
 
 The repo ships a `vercel.json` with two services (`web` public, `api` internal)
@@ -79,6 +93,7 @@ apps/web          Next.js UI and same-origin BFF proxy
 apps/api          NestJS API, Prisma schema, BullMQ processors
 apps/api/src/worker.ts  worker bootstrap (apps/worker/Dockerfile)
 packages/contracts  Zod request/response schemas (source of API truth)
+qa/java-domain    JUnit 5 + Mockito twin of the contribution state machine
 supabase/         RLS policies and SQL migrations not owned by Prisma
 docs/             requirements, sprint contracts, design, ADRs, features, PM1
 dev/              untracked setup kit, state, build log and evidence
@@ -95,6 +110,8 @@ scripts/          setup, verify, seed, smoke, compose, Jira/Bruno generators
 - [`docs/engineering/decisions/`](docs/engineering/decisions/) — ADRs 0001–0006.
 - [`docs/Sprints/`](docs/Sprints/) — sprint scope, contracts, tests, velocity.
 - [`docs/PM1.md`](docs/PM1.md) — PM1 checklist with real artifacts.
+- [`docs/PM2.md`](docs/PM2.md) — JUnit/Mockito and Jenkins rubric mapping.
+- [`docs/qa/`](docs/qa/) — QA write-ups and screenshots.
 - [`dev/README.md`](dev/README.md) — 30-minute credential setup (untracked).
 
 ## Security
