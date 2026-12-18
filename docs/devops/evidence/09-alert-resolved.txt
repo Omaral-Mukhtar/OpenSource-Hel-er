@@ -1,0 +1,19 @@
+$ kubectl -n openpath scale deployment/api --replicas=2
+deployment.apps/api scaled
+
+Waiting for deployment "api" rollout to finish: 0 out of 2 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "api" successfully rolled out
+
+# waiting 45s for Prometheus to evaluate the recovered targets
+$ curl http://127.0.0.1:9090/api/v1/alerts
+OpenPath alerts still active: 0
+
+$ curl http://127.0.0.1:9090/api/v1/query?query=up{namespace=\"openpath\",service=\"api\"}
+up= 1 pod= api-d4f674c4f-hk46k
+up= 1 pod= api-d4f674c4f-jmt72
+
+$ kubectl -n openpath get deployment api
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+api    2/2     2            2           31m

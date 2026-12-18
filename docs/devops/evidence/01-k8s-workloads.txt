@@ -1,0 +1,42 @@
+NAME                         READY   STATUS    RESTARTS   AGE    IP            NODE       NOMINATED NODE   READINESS GATES
+pod/api-d4f674c4f-hk46k      1/1     Running   0          107s   10.244.0.30   minikube   <none>           <none>
+pod/api-d4f674c4f-jmt72      1/1     Running   0          107s   10.244.0.31   minikube   <none>           <none>
+pod/postgres-0               1/1     Running   0          32m    10.244.0.9    minikube   <none>           <none>
+pod/redis-7dbdcd7c74-czfkj   1/1     Running   0          32m    10.244.0.5    minikube   <none>           <none>
+pod/web-6d4bb76c4f-m9hj8     1/1     Running   0          32m    10.244.0.7    minikube   <none>           <none>
+pod/worker-58b5669c9-c6hm5   1/1     Running   0          25m    10.244.0.14   minikube   <none>           <none>
+
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)          AGE   SELECTOR
+service/api        ClusterIP   10.100.15.42     <none>        4000/TCP         32m   app.kubernetes.io/name=api
+service/postgres   ClusterIP   10.102.138.109   <none>        5432/TCP         32m   app.kubernetes.io/name=postgres
+service/redis      ClusterIP   10.97.8.140      <none>        6379/TCP         32m   app.kubernetes.io/name=redis
+service/web        NodePort    10.100.165.110   <none>        3000:30000/TCP   32m   app.kubernetes.io/name=web
+
+NAME                     READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES               SELECTOR
+deployment.apps/api      2/2     2            2           32m   api          openpath/api:v1      app.kubernetes.io/name=api
+deployment.apps/redis    1/1     1            1           32m   redis        redis:7-alpine       app.kubernetes.io/name=redis
+deployment.apps/web      1/1     1            1           32m   web          openpath/web:v1      app.kubernetes.io/name=web
+deployment.apps/worker   1/1     1            1           32m   worker       openpath/worker:v1   app.kubernetes.io/name=worker
+
+NAME                                DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES               SELECTOR
+replicaset.apps/api-5b7d49f969      0         0         0       25m   api          openpath/api:v1      app.kubernetes.io/name=api,pod-template-hash=5b7d49f969
+replicaset.apps/api-65f65f5988      0         0         0       11m   api          openpath/api:v2      app.kubernetes.io/name=api,pod-template-hash=65f65f5988
+replicaset.apps/api-868d678774      0         0         0       32m   api          openpath/api:v1      app.kubernetes.io/name=api,pod-template-hash=868d678774
+replicaset.apps/api-d4f674c4f       2         2         2       12m   api          openpath/api:v1      app.kubernetes.io/name=api,pod-template-hash=d4f674c4f
+replicaset.apps/redis-7dbdcd7c74    1         1         1       32m   redis        redis:7-alpine       app.kubernetes.io/name=redis,pod-template-hash=7dbdcd7c74
+replicaset.apps/web-6d4bb76c4f      1         1         1       32m   web          openpath/web:v1      app.kubernetes.io/name=web,pod-template-hash=6d4bb76c4f
+replicaset.apps/worker-58b5669c9    1         1         1       25m   worker       openpath/worker:v1   app.kubernetes.io/name=worker,pod-template-hash=58b5669c9
+replicaset.apps/worker-77c88fd68d   0         0         0       32m   worker       openpath/worker:v1   app.kubernetes.io/name=worker,pod-template-hash=77c88fd68d
+
+NAME                        READY   AGE   CONTAINERS   IMAGES
+statefulset.apps/postgres   1/1     32m   postgres     postgres:16-alpine
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      32m
+configmap/openpath-config    15     32m
+
+NAME                      TYPE     DATA   AGE
+secret/openpath-secrets   Opaque   11     32m
+
+NAME                                             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/postgres-data-postgres-0   Bound    pvc-f2b3c5e9-6822-4ead-892a-713fb149d17f   1Gi        RWO            standard       <unset>                 32m   Filesystem

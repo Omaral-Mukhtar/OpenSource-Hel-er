@@ -11,6 +11,7 @@ on:
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "docker-compose*.yml"
+      - ".github/workflows/docker.yml"
   workflow_dispatch:
 
 permissions:
@@ -52,7 +53,7 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=sha,format=short
+            type=sha,format=long
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=raw,value=latest,enable={{is_default_branch}}

@@ -1,0 +1,20 @@
+$ kubectl -n openpath scale deployment/api --replicas=3
+deployment.apps/api scaled
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 of 3 updated replicas are available...
+deployment "api" successfully rolled out
+
+$ kubectl -n openpath get pods -l app.kubernetes.io/name=api -o wide
+NAME                  READY   STATUS    RESTARTS   AGE   IP            NODE       NOMINATED NODE   READINESS GATES
+api-d4f674c4f-cjknx   1/1     Running   0          5s    10.244.0.24   minikube   <none>           <none>
+api-d4f674c4f-jfm85   1/1     Running   0          19s   10.244.0.22   minikube   <none>           <none>
+api-d4f674c4f-skjf2   1/1     Running   0          15s   10.244.0.23   minikube   <none>           <none>
+
+$ kubectl -n openpath get endpoints api
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME   ENDPOINTS                                            AGE
+api    10.244.0.22:4000,10.244.0.23:4000,10.244.0.24:4000   20m
+
+$ kubectl -n openpath get deployment api
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+api    3/3     3            3           20m

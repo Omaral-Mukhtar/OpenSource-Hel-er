@@ -1,0 +1,54 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: prisma-seed
+  namespace: openpath
+  labels:
+    app.kubernetes.io/name: prisma-seed
+    app.kubernetes.io/component: seed
+    app.kubernetes.io/part-of: openpath
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prisma-seed
+        app.kubernetes.io/component: seed
+        app.kubernetes.io/part-of: openpath
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: openpath/api:v1
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - apps/api/node_modules/ts-node/dist/bin.js
+            - --skip-project
+            - --compiler-options
+            - '{"module":"CommonJS","target":"ES2022","esModuleInterop":true}'
+            - apps/api/prisma/seed.ts
+          envFrom:
+            - configMapRef:
+                name: openpath-config
+            - secretRef:
+                name: openpath-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 750m
+              memory: 512Mi

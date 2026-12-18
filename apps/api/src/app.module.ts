@@ -23,6 +23,8 @@ import { LearningModule } from './modules/learning/learning.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { JobsModule } from './jobs/jobs.module';
 import { HealthController } from './health.controller';
+import { MetricsMiddleware } from './metrics/metrics.middleware';
+import { MetricsModule } from './metrics/metrics.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
@@ -35,6 +37,7 @@ import { RequestIdMiddleware } from './common/request-id.middleware';
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 180 }]),
     PrismaModule,
     InfraModule,
+    MetricsModule,
     AuthModule,
     AiModule,
     GithubModule,
@@ -65,6 +68,6 @@ import { RequestIdMiddleware } from './common/request-id.middleware';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
+    consumer.apply(RequestIdMiddleware, MetricsMiddleware).forRoutes('*');
   }
 }

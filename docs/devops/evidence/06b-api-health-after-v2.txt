@@ -1,0 +1,2 @@
+$ curl -sS http://$(minikube ip):30000/api/health   # retried after the new pods were ready
+{"status":"ok","service":"osh-api","version":"0.1.0","revision":"v2","uptimeSeconds":25,"timestamp":"2026-12-18T20:05:30.749Z"}

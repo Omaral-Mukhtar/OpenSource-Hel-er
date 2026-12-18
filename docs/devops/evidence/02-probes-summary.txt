@@ -1,0 +1,35 @@
+$ kubectl -n openpath get pods -o wide
+NAME                     READY   STATUS    RESTARTS   AGE    IP            NODE       NOMINATED NODE   READINESS GATES
+api-d4f674c4f-hk46k      1/1     Running   0          113s   10.244.0.30   minikube   <none>           <none>
+api-d4f674c4f-jmt72      1/1     Running   0          113s   10.244.0.31   minikube   <none>           <none>
+postgres-0               1/1     Running   0          32m    10.244.0.9    minikube   <none>           <none>
+redis-7dbdcd7c74-czfkj   1/1     Running   0          32m    10.244.0.5    minikube   <none>           <none>
+web-6d4bb76c4f-m9hj8     1/1     Running   0          32m    10.244.0.7    minikube   <none>           <none>
+worker-58b5669c9-c6hm5   1/1     Running   0          25m    10.244.0.14   minikube   <none>           <none>
+
+$ kubectl -n openpath describe pod -l app.kubernetes.io/name=api | grep -E '^(Name:|    (Startup|Readiness|Liveness):)'
+Name:             api-d4f674c4f-hk46k
+    Liveness:   http-get http://:http/health delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/health/ready delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+Name:             api-d4f674c4f-jmt72
+    Liveness:   http-get http://:http/health delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/health/ready delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+
+$ kubectl -n openpath describe pod -l app.kubernetes.io/name=web | grep -E '^(Name:|    (Startup|Readiness|Liveness):)'
+Name:             web-6d4bb76c4f-m9hj8
+    Liveness:   http-get http://:http/healthz delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/healthz delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/healthz delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+
+$ kubectl -n openpath describe pod -l app.kubernetes.io/name=worker | grep -E '^(Name:|    (Startup|Readiness|Liveness):)'
+Name:             worker-58b5669c9-c6hm5
+    Liveness:   http-get http://:health/health delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:health/health delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:health/health delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+
+$ kubectl -n openpath describe pod -l app.kubernetes.io/name=postgres | grep -E '^(Name:|    (Startup|Readiness|Liveness):)'
+Name:             postgres-0
+    Liveness:   exec [sh -c pg_isready -U osh -d osh] delay=20s timeout=3s period=10s successThreshold=1 failureThreshold=6
+    Readiness:  exec [sh -c pg_isready -U osh -d osh] delay=5s timeout=3s period=5s successThreshold=1 failureThreshold=6

@@ -1,0 +1,5 @@
+$ curl http://127.0.0.1:9090/api/v1/rules   # filtered to openpath.application
+group: openpath.application | interval: 15 s
+  OpenPathApiDown | state= inactive | expr= up{namespace="openpath",service="api"} == 0 or absent(up{namespace="openpath",service="api"})
+  OpenPathApiNoReadyReplicas | state= inactive | expr= kube_deployment_status_replicas_ready{deployment="api",namespace="openpath"} == 0
+  OpenPathApiHigh5xxRate | state= inactive | expr= (sum(rate(osh_http_requests_total{namespace="openpath",status=~"5.."}[5m])) / clamp_min(sum(rate(osh_http_requests_total{namespace="openpath"}[5m])), 0.001)) > 

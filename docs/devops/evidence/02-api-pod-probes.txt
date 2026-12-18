@@ -1,0 +1,182 @@
+Name:             api-d4f674c4f-5d7ff
+Namespace:        openpath
+Priority:         0
+Service Account:  default
+Node:             minikube/192.168.49.2
+Start Time:       Fri, 18 Dec 2026 22:05:30 +0200
+Labels:           app.kubernetes.io/component=backend
+                  app.kubernetes.io/name=api
+                  app.kubernetes.io/part-of=openpath
+                  pod-template-hash=d4f674c4f
+Annotations:      kubectl.kubernetes.io/restartedAt: 2026-12-18T22:04:40+02:00
+Status:           Running
+SeccompProfile:   RuntimeDefault
+IP:               10.244.0.27
+IPs:
+  IP:           10.244.0.27
+Controlled By:  ReplicaSet/api-d4f674c4f
+Init Containers:
+  wait-for-postgres:
+    Container ID:  containerd://01c28783aa5663dee7e6382d9bef96e0d90b41fdf978cde34e0e63f0b599b54d
+    Image:         postgres:16-alpine
+    Image ID:      docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sh
+      -c
+      until pg_isready -h postgres -p 5432 -U osh -d osh; do echo waiting for postgres; sleep 2; done
+    State:          Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Fri, 18 Dec 2026 22:05:31 +0200
+      Finished:     Fri, 18 Dec 2026 22:05:31 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     100m
+      memory:  64Mi
+    Requests:
+      cpu:        10m
+      memory:     16Mi
+    Environment:  <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-x8rmd (ro)
+Containers:
+  api:
+    Container ID:   containerd://a0eca365bbd3b153255f2fea21fe650f40025ec2bfb1336ca382e2e37846c16a
+    Image:          openpath/api:v1
+    Image ID:       sha256:1264c09262e78daf27f2a211640d15f7bf3c98761e7b1a06bd778896ab9135e6
+    Port:           4000/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Running
+      Started:      Fri, 18 Dec 2026 22:05:32 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     750m
+      memory:  768Mi
+    Requests:
+      cpu:      100m
+      memory:   256Mi
+    Liveness:   http-get http://:http/health delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/health/ready delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+    Environment Variables from:
+      openpath-config   ConfigMap  Optional: false
+      openpath-secrets  Secret     Optional: false
+    Environment:
+      PORT:              4000
+      ENABLE_SCHEDULER:  true
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-x8rmd (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-x8rmd:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+
+
+Name:             api-d4f674c4f-zvmf9
+Namespace:        openpath
+Priority:         0
+Service Account:  default
+Node:             minikube/192.168.49.2
+Start Time:       Fri, 18 Dec 2026 22:05:35 +0200
+Labels:           app.kubernetes.io/component=backend
+                  app.kubernetes.io/name=api
+                  app.kubernetes.io/part-of=openpath
+                  pod-template-hash=d4f674c4f
+Annotations:      kubectl.kubernetes.io/restartedAt: 2026-12-18T22:04:40+02:00
+Status:           Running
+SeccompProfile:   RuntimeDefault
+IP:               10.244.0.28
+IPs:
+  IP:           10.244.0.28
+Controlled By:  ReplicaSet/api-d4f674c4f
+Init Containers:
+  wait-for-postgres:
+    Container ID:  containerd://6e2351b6083a259e4cbf8d792bc85d3f985115091e8a23fe90954a37540483d4
+    Image:         postgres:16-alpine
+    Image ID:      docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sh
+      -c
+      until pg_isready -h postgres -p 5432 -U osh -d osh; do echo waiting for postgres; sleep 2; done
+    State:          Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Fri, 18 Dec 2026 22:05:35 +0200
+      Finished:     Fri, 18 Dec 2026 22:05:36 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     100m
+      memory:  64Mi
+    Requests:
+      cpu:        10m
+      memory:     16Mi
+    Environment:  <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-z8pzz (ro)
+Containers:
+  api:
+    Container ID:   containerd://6b6d2de2af3f5862cacdcbbacc466d8fee98ac7ade79461034db741120f3f41b
+    Image:          openpath/api:v1
+    Image ID:       sha256:1264c09262e78daf27f2a211640d15f7bf3c98761e7b1a06bd778896ab9135e6
+    Port:           4000/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Running
+      Started:      Fri, 18 Dec 2026 22:05:36 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     750m
+      memory:  768Mi
+    Requests:
+      cpu:      100m
+      memory:   256Mi
+    Liveness:   http-get http://:http/health delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/health/ready delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+    Environment Variables from:
+      openpath-config   ConfigMap  Optional: false
+      openpath-secrets  Secret     Optional: false
+    Environment:
+      PORT:              4000
+      ENABLE_SCHEDULER:  true
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-z8pzz (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-z8pzz:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s

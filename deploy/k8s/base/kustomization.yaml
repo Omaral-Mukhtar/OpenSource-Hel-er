@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: openpath
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - redis.yaml
+  - services.yaml
+  - api.yaml
+  - web.yaml
+  - worker.yaml
+
+images:
+  - name: openpath/api
+    newTag: v1
+  - name: openpath/web
+    newTag: v1
+  - name: openpath/worker
+    newTag: v1

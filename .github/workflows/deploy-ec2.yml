@@ -1,0 +1,155 @@
+name: deploy-ec2
+
+# Deploys the immutable images built by the "docker" workflow to the EC2 host.
+# The job targets the protected "production" GitHub Environment, so it pauses
+# for a manual reviewer approval before any SSH command runs.
+on:
+  workflow_run:
+    workflows: [docker]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable image tag to deploy (for example sha-<full 40-char SHA>). Leave empty for the current commit."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-ec2-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve deployment target
+        env:
+          TAG_INPUT: ${{ inputs.image_tag }}
+          HEAD_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          tag="$TAG_INPUT"
+          if [ -z "$tag" ]; then
+            tag="sha-${HEAD_SHA}"
+          fi
+          case "$tag" in
+            *[!A-Za-z0-9._-]*|"")
+              echo "Invalid image tag: $tag" >&2
+              exit 1
+              ;;
+          esac
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          {
+            echo "IMAGE_TAG=${tag}"
+            echo "IMAGE_PREFIX=${prefix}"
+          } >> "$GITHUB_ENV"
+          echo "Deploying ${prefix}/{api,worker,web}:${tag}"
+
+      - name: Configure SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EC2_HOST:-}" ] || [ -z "${EC2_SSH_KEY:-}" ]; then
+            echo "Missing EC2_HOST or EC2_SSH_KEY in the production environment" >&2
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$EC2_SSH_KEY" > "$HOME/.ssh/openpath_ec2"
+          chmod 600 "$HOME/.ssh/openpath_ec2"
+          ssh-keyscan -T 10 -H "$EC2_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+
+      - name: Upload compose file
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
+        run: |
+          set -euo pipefail
+          ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes "$EC2_USER@$EC2_HOST" "mkdir -p /opt/openpath"
+          scp -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes \
+            deploy/ec2/compose.yaml "$EC2_USER@$EC2_HOST:/opt/openpath/compose.yaml"
+
+      - name: Install environment file
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
+          EC2_ENV_FILE: ${{ secrets.EC2_ENV_FILE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EC2_ENV_FILE:-}" ]; then
+            echo "Missing EC2_ENV_FILE in the production environment" >&2
+            exit 1
+          fi
+          printf '%s\n' "$EC2_ENV_FILE" | ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes \
+            "$EC2_USER@$EC2_HOST" "umask 077 && cat > /opt/openpath/.env && chmod 600 /opt/openpath/.env"
+
+      - name: Log in to GHCR on the EC2 host
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
+          GHCR_USER: ${{ secrets.GHCR_USER || github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GHCR_TOKEN:-}" ]; then
+            printf '%s' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes \
+              "$EC2_USER@$EC2_HOST" "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+          else
+            echo "GHCR_TOKEN is not set; assuming the images are public."
+          fi
+
+      - name: Pull images and restart the stack
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
+        run: |
+          set -euo pipefail
+          ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes "$EC2_USER@$EC2_HOST" \
+            env IMAGE_TAG="$IMAGE_TAG" IMAGE_PREFIX="$IMAGE_PREFIX" bash -s <<'REMOTE'
+          set -euo pipefail
+          cd /opt/openpath
+          docker compose -f compose.yaml pull
+          docker compose -f compose.yaml up -d --remove-orphans
+          docker compose -f compose.yaml ps
+          REMOTE
+
+      - name: Verify health endpoint
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 5 "http://${EC2_HOST}:3000/api/health" | tee /tmp/openpath-health.json; then
+              echo
+              echo "Health check passed on attempt ${attempt}."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Health check failed; recent container logs:" >&2
+          ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes "$EC2_USER@$EC2_HOST" \
+            "cd /opt/openpath && docker compose -f compose.yaml ps && docker compose -f compose.yaml logs --tail=80 api web migrate" >&2 || true
+          exit 1
+
+      - name: Deployment summary
+        run: |
+          {
+            echo "### EC2 deployment"
+            echo "- Image prefix: \`${IMAGE_PREFIX}\`"
+            echo "- Image tag: \`${IMAGE_TAG}\`"
+            echo "- Health endpoint: \`http://${{ secrets.EC2_HOST }}:3000/api/health\`"
+          } >> "$GITHUB_STEP_SUMMARY"

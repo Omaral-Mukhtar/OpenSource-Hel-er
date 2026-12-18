@@ -1,0 +1,101 @@
+Name:             worker-58b5669c9-c6hm5
+Namespace:        openpath
+Priority:         0
+Service Account:  default
+Node:             minikube/192.168.49.2
+Start Time:       Fri, 18 Dec 2026 21:50:56 +0200
+Labels:           app.kubernetes.io/component=worker
+                  app.kubernetes.io/name=worker
+                  app.kubernetes.io/part-of=openpath
+                  pod-template-hash=58b5669c9
+Annotations:      <none>
+Status:           Running
+SeccompProfile:   RuntimeDefault
+IP:               10.244.0.14
+IPs:
+  IP:           10.244.0.14
+Controlled By:  ReplicaSet/worker-58b5669c9
+Init Containers:
+  wait-for-dependencies:
+    Container ID:  containerd://914de343e89329f204fdf3d9fce6dcb9d50e03e8c0879e679e66c04ae65a9778
+    Image:         postgres:16-alpine
+    Image ID:      docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sh
+      -c
+      until pg_isready -h postgres -p 5432 -U osh -d osh; do echo waiting for postgres; sleep 2; done
+    State:          Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Fri, 18 Dec 2026 21:50:56 +0200
+      Finished:     Fri, 18 Dec 2026 21:50:56 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     100m
+      memory:  64Mi
+    Requests:
+      cpu:        10m
+      memory:     16Mi
+    Environment:  <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-dv58p (ro)
+Containers:
+  worker:
+    Container ID:   containerd://fc491300869dcde9ee622e8bca93b423dbc46404ca894b762e853579c038aeb2
+    Image:          openpath/worker:v1
+    Image ID:       sha256:6ab958eccec0acb804b3769c00cfb35bee1b1bf81213d8147a8c897d887f15bf
+    Port:           4001/TCP (health)
+    Host Port:      0/TCP (health)
+    State:          Running
+      Started:      Fri, 18 Dec 2026 21:50:57 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   256Mi
+    Liveness:   http-get http://:health/health delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:health/health delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:health/health delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+    Environment Variables from:
+      openpath-config   ConfigMap  Optional: false
+      openpath-secrets  Secret     Optional: false
+    Environment:
+      ENABLE_SCHEDULER:    false
+      WORKER_HEALTH_PORT:  4001
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-dv58p (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-dv58p:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age   From               Message
+  ----     ------     ----  ----               -------
+  Normal   Scheduled  14m   default-scheduler  Successfully assigned openpath/worker-58b5669c9-c6hm5 to minikube
+  Normal   Pulled     14m   kubelet            spec.initContainers{wait-for-dependencies}: Container image "postgres:16-alpine" already present on machine and can be accessed by the pod
+  Normal   Created    14m   kubelet            spec.initContainers{wait-for-dependencies}: Container created
+  Normal   Started    14m   kubelet            spec.initContainers{wait-for-dependencies}: Container started
+  Normal   Pulled     14m   kubelet            spec.containers{worker}: Container image "openpath/worker:v1" already present on machine and can be accessed by the pod
+  Normal   Created    14m   kubelet            spec.containers{worker}: Container created
+  Normal   Started    14m   kubelet            spec.containers{worker}: Container started
+  Warning  Unhealthy  14m   kubelet            spec.containers{worker}: Startup probe failed: Get "http://10.244.0.14:4001/health": dial tcp 10.244.0.14:4001: connect: connection refused

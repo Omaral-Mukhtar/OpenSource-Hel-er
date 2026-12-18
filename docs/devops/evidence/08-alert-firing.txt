@@ -1,0 +1,22 @@
+$ kubectl -n openpath scale deployment/api --replicas=0
+deployment.apps/api scaled
+
+# waiting 95s so the for: 1m alert rules fire
+$ curl http://127.0.0.1:9090/api/v1/alerts   # firing alerts
+PENDING OpenPathApiDown | critical | OpenPath API is down | activeAt 2026-12-18T20:12:43.943363329Z
+FIRING OpenPathApiNoReadyReplicas | warning | OpenPath API has no ready replicas | activeAt 2026-12-18T20:12:13.943363329Z
+
+$ curl http://127.0.0.1:9093/api/v2/alerts   # Alertmanager active alerts
+OpenPathApiNoReadyReplicas | warning | active | OpenPath API has no ready replicas
+
+$ kubectl -n openpath get pods -l app.kubernetes.io/name=api
+No resources found in openpath namespace.
+
+# re-check 45s later (Prometheus evaluation interval is 15s)
+$ curl http://127.0.0.1:9090/api/v1/alerts
+FIRING OpenPathApiDown | critical | OpenPath API is down | activeAt 2026-12-18T20:12:43.943363329Z
+FIRING OpenPathApiNoReadyReplicas | warning | OpenPath API has no ready replicas | activeAt 2026-12-18T20:12:13.943363329Z
+
+$ curl http://127.0.0.1:9093/api/v2/alerts
+OpenPathApiNoReadyReplicas | warning | active | OpenPath API has no ready replicas
+OpenPathApiDown | critical | active | OpenPath API is down
