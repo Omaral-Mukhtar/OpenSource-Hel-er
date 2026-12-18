@@ -76,4 +76,4 @@ SEED_PASSWORD=$(read_env SEED_PASSWORD 'OpenSource!2026')
 EOF
 chmod 600 "$OUT"
 echo "Wrote ${OUT} (mode 600) for http://${PUBLIC_IP}:3000"
-echo "Upload it as the production environment secret: gh secret set EC2_ENV_FILE --env production --repo Slim-Hady/OpenPath < ${OUT}"
+echo "Upload it as the production environment secret: gh secret set EC2_ENV_FILE --env production --repo Omaral-Mukhtar/OpenSource-Hel-er < ${OUT}"

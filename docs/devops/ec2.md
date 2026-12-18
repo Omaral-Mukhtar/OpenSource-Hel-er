@@ -82,7 +82,7 @@ Without this, email/OAuth login redirects go to the wrong origin.
 
 ## 3. Configure the GitHub `production` environment and secrets
 
-In the repository that runs Actions (`Slim-Hady/OpenPath` for the fork), go to **Settings → Environments → New environment → `production`**:
+In the upstream repository (`Omaral-Mukhtar/OpenSource-Hel-er`), a repository **admin** must create the environment (GitHub returns `403 Must have admin rights to Repository` for write-only collaborators): **Settings → Environments → New environment → `production`**:
 
 1. Add yourself as a **Required reviewer** (this creates the manual approval gate).
 2. Optionally limit deployment branches to `main`.
@@ -93,7 +93,7 @@ In the repository that runs Actions (`Slim-Hady/OpenPath` for the fork), go to *
 | `EC2_HOST` | Elastic IP from `provision-output.env` |
 | `EC2_USER` | `ubuntu` (optional; defaults to `ubuntu`) |
 | `EC2_SSH_KEY` | full contents of `openpath-deploy.pem` (including BEGIN/END lines) |
-| `EC2_ENV_FILE` | full contents of the production `.env` (multi-line), e.g. `gh secret set EC2_ENV_FILE --env production --repo Slim-Hady/OpenPath < ~/.openpath/ec2/production.env` |
+| `EC2_ENV_FILE` | full contents of the production `.env` (multi-line), e.g. `gh secret set EC2_ENV_FILE --env production --repo Omaral-Mukhtar/OpenSource-Hel-er < ~/.openpath/ec2/production.env` |
 | `GHCR_USER` | GitHub username (optional; defaults to the workflow actor) |
 | `GHCR_TOKEN` | PAT with `read:packages` if the GHCR packages are private; omit if packages are public |
 
@@ -147,13 +147,17 @@ curl -fsS http://127.0.0.1:3000/api/health
 
 The provisioning script, compose stack and approval-gated workflow are implemented and validated locally (YAML parse, `docker compose config`, shell syntax).
 
-- PR [#2](https://github.com/Slim-Hady/OpenPath/pull/2) was merged to `main` at commit `9925264`; the `docker` workflow built and pushed the three images with full SHA tag `sha-99252640af507d0f8f8f9f87b8d6a9aa364cb6d8`.
-- The resulting [`deploy-ec2` run 50382127215](https://github.com/Slim-Hady/OpenPath/actions/runs/50382127215) entered `waiting` state on the `production` environment with required reviewer `Slim-Hady`; see [`evidence/14-ec2-approval-gate-waiting.txt`](evidence/14-ec2-approval-gate-waiting.txt). This demonstrates the manual approval gate:
-  - environment `production`, protection rule `required_reviewers` for `Slim-Hady`, branch policy allows only `main`
-  - pending deployment reports `environment: production`, `can_approve: True`, `reviewers: ['Slim-Hady']`
-- **Live AWS provisioning and deployment are pending a refreshed AWS session**: the local AWS CLI credentials returned `ExpiredToken` while this sprint was built, so the instance, the `production` secrets (`EC2_HOST`, `EC2_SSH_KEY`, `EC2_ENV_FILE`, GHCR token) and the approval have not been applied yet. The workflow run is intentionally left waiting (do not approve it before provisioning; it will fail with missing secrets).
+- The DevOps work is on the upstream repository `Omaral-Mukhtar/OpenSource-Hel-er`, merged to `main` via the upstream PR. The `docker` workflow builds and pushes full master-SHA images on `main`.
+- **Approval-gate setup needs a repository admin on upstream**: the available collaborator token has `write` permission but not `admin`, so creating the `production` environment with required reviewer returned `403 Must have admin rights to Repository` (recorded in [`evidence/14-ec2-approval-gate.txt`](evidence/14-ec2-approval-gate.txt)). Until an admin creates the environment with a required reviewer and adds `EC2_HOST`, `EC2_SSH_KEY` and `EC2_ENV_FILE`, the `deploy-ec2` job detects the missing secrets in its preflight step and exits successfully with a notice instead of failing the pipeline (see the upstream `deploy-ec2` run evidence in the same file).
+- **Live AWS provisioning and deployment are pending a refreshed AWS session** (local CLI returned `ExpiredToken`) and the admin setup above; no EC2 instance or cost was created.
 
-When ready, run steps 1–4 (`provision.sh` → `render-env.sh` → add secrets → approve run 50382127215 or re-run `deploy-ec2`), then fill in the verification checklist and screenshots. Expected new screenshots: `39-ec2-approval-gate.png`, `40-ec2-deploy-success.png`, `41-ec2-live-app.png`.
+When ready:
+
+1. A repo admin creates the `production` environment with a required reviewer (branch policy: `main`).
+2. Run `provision.sh` → `render-env.sh <ELASTIC_IP>` and add the `production` environment secrets.
+3. Run `deploy-ec2` (`workflow_dispatch` or push to `main` after a docker run) and approve the `production` deployment.
+
+Then fill in the verification checklist and screenshots. Expected new screenshots: `39-ec2-approval-gate.png`, `40-ec2-deploy-success.png`, `41-ec2-live-app.png`.
 
 ## Destroy to stop charges
 

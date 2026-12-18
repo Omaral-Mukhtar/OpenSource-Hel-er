@@ -34,7 +34,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check production configuration
+        id: preflight
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_ENV_FILE: ${{ secrets.EC2_ENV_FILE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EC2_HOST:-}" ] || [ -z "${EC2_SSH_KEY:-}" ] || [ -z "${EC2_ENV_FILE:-}" ]; then
+            echo "::notice title=EC2 deployment skipped::Create the production environment with a required reviewer and configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Resolve deployment target
+        if: steps.preflight.outputs.configured == 'true'
         env:
           TAG_INPUT: ${{ inputs.image_tag }}
           HEAD_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
@@ -58,6 +74,7 @@ jobs:
           echo "Deploying ${prefix}/{api,worker,web}:${tag}"
 
       - name: Configure SSH
+        if: steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
@@ -73,6 +90,7 @@ jobs:
           ssh-keyscan -T 10 -H "$EC2_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
 
       - name: Upload compose file
+        if: steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -83,6 +101,7 @@ jobs:
             deploy/ec2/compose.yaml "$EC2_USER@$EC2_HOST:/opt/openpath/compose.yaml"
 
       - name: Install environment file
+        if: steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -97,6 +116,7 @@ jobs:
             "$EC2_USER@$EC2_HOST" "umask 077 && cat > /opt/openpath/.env && chmod 600 /opt/openpath/.env"
 
       - name: Log in to GHCR on the EC2 host
+        if: steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -112,6 +132,7 @@ jobs:
           fi
 
       - name: Pull images and restart the stack
+        if: steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -127,6 +148,7 @@ jobs:
           REMOTE
 
       - name: Verify health endpoint
+        if: steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -146,6 +168,7 @@ jobs:
           exit 1
 
       - name: Deployment summary
+        if: steps.preflight.outputs.configured == 'true'
         run: |
           {
             echo "### EC2 deployment"
