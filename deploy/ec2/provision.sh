@@ -127,6 +127,21 @@ if [[ -z "$ALLOCATION_ID" || "$ALLOCATION_ID" == "None" ]]; then
 fi
 PUBLIC_IP="$(aws ec2 describe-addresses --allocation-ids "$ALLOCATION_ID" --query 'Addresses[0].PublicIp' --output text)"
 
+# --- Wait for cloud-init (Docker + Compose installed, /opt/openpath ready) ---
+echo "==> waiting for cloud-init bootstrap on ${PUBLIC_IP}"
+for attempt in $(seq 1 60); do
+  if ssh -i "$KEY_FILE" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 \
+      "ubuntu@${PUBLIC_IP}" 'cloud-init status 2>/dev/null | grep -q "status: done" && docker compose version >/dev/null 2>&1 && test -w /opt/openpath' \
+      >/dev/null 2>&1; then
+    echo "    cloud-init bootstrap complete"
+    break
+  fi
+  if [[ "$attempt" == "60" ]]; then
+    echo "Warning: cloud-init did not report ready after 5 minutes; check /var/log/openpath-bootstrap.log on the host." >&2
+  fi
+  sleep 5
+done
+
 cat > "$KEY_DIR/provision-output.env" <<EOF
 AWS_REGION=${REGION}
 INSTANCE_ID=${INSTANCE_ID}

@@ -29,6 +29,7 @@ A manual `workflow_dispatch` with `image_tag` runs the same approval-gated job w
 | `deploy/ec2/user-data.sh` | Cloud-init: Docker Engine + Compose plugin, `ubuntu` in docker group, `/opt/openpath`, 2 GiB swap, fail2ban |
 | `deploy/ec2/compose.yaml` | EC2 stack pulling immutable GHCR images (`${IMAGE_PREFIX}/<service>:${IMAGE_TAG}`); only web port 3000 is published |
 | `deploy/ec2/env.production.example` | Template for the `EC2_ENV_FILE` secret (no real values) |
+| `deploy/ec2/render-env.sh` | Generates the mode-600 production `.env` from the local `.env` + Elastic IP (random Postgres password if none, never prints secrets) |
 | `.github/workflows/docker.yml` | Publishes `type=sha,format=long` tag in addition to branch/latest tags |
 | `.github/workflows/deploy-ec2.yml` | Approval-gated EC2 deployment workflow |
 
@@ -50,6 +51,14 @@ Security group rules: inbound TCP 22 and 3000 only; egress default. Ports 4000/5
 > Cost note: `t3.large` in `us-east-1` is roughly $0.08/hour plus EBS and a small public IPv4 charge; an attached Elastic IP is free while attached. Stop or terminate the instance after capturing evidence.
 
 ## 2. Prepare the production `.env` and Supabase
+
+Fast path from the existing local `.env` (writes `~/.openpath/ec2/production.env`, mode 600):
+
+```bash
+deploy/ec2/render-env.sh <ELASTIC_IP>
+```
+
+It sets `NEXT_PUBLIC_APP_URL=http://<ELASTIC_IP>:3000`, in-instance `DATABASE_URL`/`DIRECT_URL`, `AUTH_DEV_MODE=false`, and reuses the Supabase/Gemini values from `.env`; it generates a random `POSTGRES_PASSWORD` when `.env` has none. Review/override it with the template below if your production values differ:
 
 ```bash
 cp deploy/ec2/env.production.example /tmp/openpath.env
@@ -84,7 +93,7 @@ In the repository that runs Actions (`Slim-Hady/OpenPath` for the fork), go to *
 | `EC2_HOST` | Elastic IP from `provision-output.env` |
 | `EC2_USER` | `ubuntu` (optional; defaults to `ubuntu`) |
 | `EC2_SSH_KEY` | full contents of `openpath-deploy.pem` (including BEGIN/END lines) |
-| `EC2_ENV_FILE` | full contents of the production `.env` (multi-line) |
+| `EC2_ENV_FILE` | full contents of the production `.env` (multi-line), e.g. `gh secret set EC2_ENV_FILE --env production --repo Slim-Hady/OpenPath < ~/.openpath/ec2/production.env` |
 | `GHCR_USER` | GitHub username (optional; defaults to the workflow actor) |
 | `GHCR_TOKEN` | PAT with `read:packages` if the GHCR packages are private; omit if packages are public |
 

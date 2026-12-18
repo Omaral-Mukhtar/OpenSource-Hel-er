@@ -35,8 +35,13 @@ spec:
             (
               sum(rate(osh_http_requests_total{namespace="openpath", status=~"5.."}[5m]))
               /
-              clamp_min(sum(rate(osh_http_requests_total{namespace="openpath"}[5m])), 0.001)
-            ) > 0.05
+              sum(rate(osh_http_requests_total{namespace="openpath"}[5m]))
+              > 0.05
+            )
+            and on()
+            (
+              sum(rate(osh_http_requests_total{namespace="openpath"}[5m])) > 0.1
+            )
           for: 2m
           labels:
             severity: warning

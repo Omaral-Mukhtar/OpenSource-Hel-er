@@ -448,7 +448,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "API 5xx error ratio",
+      "title": "API 5xx request rate",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -466,13 +466,13 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(rate(osh_http_requests_total{namespace=\"openpath\", status=~\"5..\"}[5m])) / clamp_min(sum(rate(osh_http_requests_total{namespace=\"openpath\"}[5m])), 0.001)) or vector(0)",
-          "legendFormat": "5xx ratio"
+          "expr": "sum(rate(osh_http_requests_total{namespace=\"openpath\", status=~\"5..\"}[5m])) or vector(0)",
+          "legendFormat": "5xx"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "reqps",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,

@@ -42,7 +42,7 @@ Additional resources in `deploy/monitoring/`:
 | API request rate by status | `sum by (status) (rate(osh_http_requests_total{namespace="openpath"}[1m]))` |
 | API p95 latency by route | `histogram_quantile(0.95, sum by (le, route) (rate(osh_http_request_duration_seconds_bucket{namespace="openpath"}[5m])))` |
 | API request rate by route | `sum by (route) (rate(osh_http_requests_total{namespace="openpath"}[5m]))` |
-| API 5xx error ratio | `(sum(rate(osh_http_requests_total{namespace="openpath", status=~"5.."}[5m])) / clamp_min(sum(rate(osh_http_requests_total{namespace="openpath"}[5m])), 0.001)) or vector(0)` |
+| API 5xx request rate | `sum(rate(osh_http_requests_total{namespace="openpath", status=~"5.."}[5m])) or vector(0)` |
 | Container CPU by pod | `sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="openpath", container!="", container!="POD"}[1m]))` |
 | Container memory by pod | `sum by (pod) (container_memory_working_set_bytes{namespace="openpath", container!="", container!="POD"})` |
 | Pod restarts | `sum by (pod) (kube_pod_container_status_restarts_total{namespace="openpath"} and on(pod) (kube_pod_status_phase{namespace="openpath", phase="Running"} == 1))` |
@@ -54,7 +54,7 @@ Additional resources in `deploy/monitoring/`:
 |---|---|---|---|
 | `OpenPathApiDown` | `up{namespace="openpath", service="api"} == 0 or absent(up{namespace="openpath", service="api"})` | 1m | critical |
 | `OpenPathApiNoReadyReplicas` | `kube_deployment_status_replicas_ready{namespace="openpath", deployment="api"} == 0` | 1m | warning |
-| `OpenPathApiHigh5xxRate` | 5xx requests / total requests over 5m > 0.05 | 2m | warning |
+| `OpenPathApiHigh5xxRate` | 5xx requests / total requests over 5m > 0.05, only when total rate > 0.1 req/s (avoids low-traffic false positives) | 2m | warning |
 
 `absent(...)` is required in `OpenPathApiDown` because scaling a Deployment to zero removes its scrape targets entirely, so `up == 0` alone never becomes true. Alertmanager uses the chart's default null receiver, so firing alerts are visible in Prometheus and Alertmanager UIs without requiring an external email/webhook account.
 
