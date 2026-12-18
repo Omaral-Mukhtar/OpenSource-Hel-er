@@ -80,4 +80,4 @@ minikube stop                  # keep the cluster for later
 
 - The monitoring stack is sized for a single-node Minikube demo (see `deploy/monitoring/values.yaml`); Grafana needs a 768 MiB limit to avoid OOM at startup.
 - The app stack uses in-cluster Postgres and Redis, matching the self-contained `docker-compose.yml` demo. Supabase still provides Auth and Storage and must be reachable from the cluster for login.
-- `deploy-ec2.yml` is committed and ready; live provisioning/deployment is pending a valid AWS session (the local AWS token was expired when this sprint was built). See [ec2.md](ec2.md) for the exact steps and verification checklist.
+- `deploy-ec2.yml` is merged to `main` and its first pipeline run is waiting at the `production` environment approval gate (evidence: [`evidence/14-ec2-approval-gate-waiting.txt`](evidence/14-ec2-approval-gate-waiting.txt)). Live provisioning/deployment is pending a valid AWS session (the local AWS token was expired when this sprint was built). See [ec2.md](ec2.md) for the exact steps and verification checklist.

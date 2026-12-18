@@ -145,7 +145,15 @@ curl -fsS http://127.0.0.1:3000/api/health
 
 ## Current status
 
-The provisioning script, compose stack and approval-gated workflow are implemented and validated locally (YAML parse, `docker compose config`, shell syntax). **Live AWS provisioning and a real pipeline run are pending a refreshed AWS session**: the local AWS CLI credentials returned `ExpiredToken` while this sprint was built. Once the credentials are refreshed, run steps 1–4 and fill in the checklist and screenshots.
+The provisioning script, compose stack and approval-gated workflow are implemented and validated locally (YAML parse, `docker compose config`, shell syntax).
+
+- PR [#2](https://github.com/Slim-Hady/OpenPath/pull/2) was merged to `main` at commit `9925264`; the `docker` workflow built and pushed the three images with full SHA tag `sha-99252640af507d0f8f8f9f87b8d6a9aa364cb6d8`.
+- The resulting [`deploy-ec2` run 50382127215](https://github.com/Slim-Hady/OpenPath/actions/runs/50382127215) entered `waiting` state on the `production` environment with required reviewer `Slim-Hady`; see [`evidence/14-ec2-approval-gate-waiting.txt`](evidence/14-ec2-approval-gate-waiting.txt). This demonstrates the manual approval gate:
+  - environment `production`, protection rule `required_reviewers` for `Slim-Hady`, branch policy allows only `main`
+  - pending deployment reports `environment: production`, `can_approve: True`, `reviewers: ['Slim-Hady']`
+- **Live AWS provisioning and deployment are pending a refreshed AWS session**: the local AWS CLI credentials returned `ExpiredToken` while this sprint was built, so the instance, the `production` secrets (`EC2_HOST`, `EC2_SSH_KEY`, `EC2_ENV_FILE`, GHCR token) and the approval have not been applied yet. The workflow run is intentionally left waiting (do not approve it before provisioning; it will fail with missing secrets).
+
+When ready, run steps 1–4 (`provision.sh` → `render-env.sh` → add secrets → approve run 50382127215 or re-run `deploy-ec2`), then fill in the verification checklist and screenshots. Expected new screenshots: `39-ec2-approval-gate.png`, `40-ec2-deploy-success.png`, `41-ec2-live-app.png`.
 
 ## Destroy to stop charges
 
