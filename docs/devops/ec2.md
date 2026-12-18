@@ -147,8 +147,10 @@ curl -fsS http://127.0.0.1:3000/api/health
 
 The provisioning script, compose stack and approval-gated workflow are implemented and validated locally (YAML parse, `docker compose config`, shell syntax).
 
-- The DevOps work is on the upstream repository `Omaral-Mukhtar/OpenSource-Hel-er`, merged to `main` via the upstream PR. The `docker` workflow builds and pushes full master-SHA images on `main`.
-- **Approval-gate setup needs a repository admin on upstream**: the available collaborator token has `write` permission but not `admin`, so creating the `production` environment with required reviewer returned `403 Must have admin rights to Repository` (recorded in [`evidence/14-ec2-approval-gate.txt`](evidence/14-ec2-approval-gate.txt)). Until an admin creates the environment with a required reviewer and adds `EC2_HOST`, `EC2_SSH_KEY` and `EC2_ENV_FILE`, the `deploy-ec2` job detects the missing secrets in its preflight step and exits successfully with a notice instead of failing the pipeline (see the upstream `deploy-ec2` run evidence in the same file).
+- PR [#11](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/pull/11) was merged to upstream `main` at merge commit `06594ec75f81b9d4a48a14b02c05eb8be5201ef0`.
+- The upstream [`docker` run 50383636837](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50383636837) succeeded and published the three images with full-SHA tag `sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`.
+- The upstream [`deploy-ec2` run 50384091287](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50384091287) ran its preflight guard and succeeded with all deployment steps skipped (`##[notice]Create the production environment with a required reviewer and configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment.`); see [`evidence/14-ec2-approval-gate.txt`](evidence/14-ec2-approval-gate.txt).
+- **Approval-gate setup needs a repository admin on upstream**: the available collaborator token has `write` permission but not `admin`, so creating the `production` environment with required reviewer returned `403 Must have admin rights to Repository` (recorded in the same evidence file). Until an admin creates the environment with a required reviewer and adds `EC2_HOST`, `EC2_SSH_KEY` and `EC2_ENV_FILE`, the `deploy-ec2` job keeps skipping with that notice instead of failing the pipeline.
 - **Live AWS provisioning and deployment are pending a refreshed AWS session** (local CLI returned `ExpiredToken`) and the admin setup above; no EC2 instance or cost was created.
 
 When ready:

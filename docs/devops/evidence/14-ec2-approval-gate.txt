@@ -1,0 +1,31 @@
+$ gh run view 50383636837 --repo Omaral-Mukhtar/OpenSource-Hel-er --json status,conclusion,event,headSha,workflowName,url
+{"conclusion":"success","event":"push","headSha":"06594ec75f81b9d4a48a14b02c05eb8be5201ef0","status":"completed","url":"https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50383636837","workflowName":"docker"}
+
+$ gh run view 50384091287 --repo Omaral-Mukhtar/OpenSource-Hel-er --json status,conclusion,event,headSha,workflowName,url
+{"conclusion":"success","event":"workflow_run","headSha":"06594ec75f81b9d4a48a14b02c05eb8be5201ef0","status":"completed","url":"https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50384091287","workflowName":"deploy-ec2"}
+
+$ gh run view 50384091287 --repo Omaral-Mukhtar/OpenSource-Hel-er --json jobs   # step results
+job: Deploy to EC2
+  success	Set up job
+  success	Run actions/checkout@v4
+  success	Check production configuration
+  skipped	Resolve deployment target
+  skipped	Configure SSH
+  skipped	Upload compose file
+  skipped	Install environment file
+  skipped	Log in to GHCR on the EC2 host
+  skipped	Pull images and restart the stack
+  skipped	Verify health endpoint
+  skipped	Deployment summary
+  success	Post Run actions/checkout@v4
+  success	Complete job
+
+$ gh run view 50384091287 --repo Omaral-Mukhtar/OpenSource-Hel-er --log | grep "##\[notice\]"
+##[notice]Create the production environment with a required reviewer and configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment.
+
+$ gh api --method PUT repos/Omaral-Mukhtar/OpenSource-Hel-er/environments/production   # attempt by write collaborator
+{"message":"Must have admin rights to Repository.","status":"403"}
+
+# Until a repo admin creates the production environment with a required reviewer and adds
+# EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE, the deploy job exits successfully after the preflight
+# notice above. After that setup, workflow_dispatch or a push to main triggers the manual approval gate.
