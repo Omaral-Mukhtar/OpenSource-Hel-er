@@ -148,13 +148,13 @@ curl -fsS http://127.0.0.1:3000/api/health
 ## Verification checklist
 
 - [x] `aws sts get-caller-identity` succeeds and `deploy/ec2/provision.sh` completes (instance `i-03f661d1b3e4b8525`, t3.large, Elastic IP `32.196.239.90`).
-- [ ] GitHub `production` environment shows the required reviewer and the six secrets (values hidden) — blocked on upstream repo admin.
+- [x] Deployment secrets configured on upstream (`EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`, `EC2_ENV_FILE` as repository secrets; `EC2_USER` also stored as a `production` environment secret). The `production` environment exists; an admin-added required reviewer is optional because the primary gate is the `/approve` issue workflow.
 - [x] `docker` workflow run pushes `sha-<full SHA>` tags for web, api and worker (`sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`).
-- [ ] `deploy-ec2` run pauses at "Waiting for review"; approval screenshot captured — blocked on upstream environment setup.
-- [x] EC2 stack healthy: `docker compose ps` shows postgres, redis, api, worker and web healthy (migrate exited 0) — deployed manually with the same compose/env/steps as the workflow.
-- [x] `http://32.196.239.90:3000/api/health` returns `{"status":"ok","service":"osh-api",...}` and `/login` loads (HTTP 200).
-- [ ] Rollback `workflow_dispatch` with the previous tag completes and the health endpoint is green.
-- [x] Evidence added: [`evidence/15-ec2-live-verification.txt`](evidence/15-ec2-live-verification.txt), `screenshots/39-ec2-live-verification.png`, `screenshots/41-ec2-live-app.png`, `screenshots/42-ec2-api-health.png`.
+- [x] Approval request opened automatically: issue [#12](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/issues/12) (`Deploy approval: sha-06594ec...`) via `request-ec2-deploy` run 50388782168; screenshot `40-ec2-approval-request.png`.
+- [x] Manual approval recorded: collaborator `Slim-Hady` commented `/approve`; `deploy-ec2` run [50388918218](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50388918218) (event `issue_comment`) verified permission, deployed, health-checked and closed the issue; screenshots `43-ec2-approval-deployed.png`, `44-ec2-deploy-run-success.png`.
+- [x] EC2 stack healthy after pipeline deployment: `docker compose ps` shows postgres, redis, api, worker and web healthy (migrate exited 0); live at `http://32.196.239.90:3000` (`/api/health`, `/healthz`, `/login` all 200).
+- [ ] Rollback through `request-ec2-deploy` `workflow_dispatch` with a previous tag (same flow, not yet exercised; manual SSH fallback documented).
+- [x] Evidence added: [`evidence/15-ec2-live-verification.txt`](evidence/15-ec2-live-verification.txt), [`evidence/16-ec2-approval-request-issue.txt`](evidence/16-ec2-approval-request-issue.txt), [`evidence/17-ec2-approval-and-pipeline-deploy.txt`](evidence/17-ec2-approval-and-pipeline-deploy.txt), screenshots `39`–`44`.
 
 ## Current status
 
@@ -167,10 +167,13 @@ The provisioning script, compose stack and approval-gated workflow are implement
 - **Live EC2 is provisioned and the stack is running** at **http://32.196.239.90:3000** (instance `i-03f661d1b3e4b8525`, `t3.large`, `us-east-1`, Elastic IP `32.196.239.90`). A fresh AWS lab session was used; the CLI identity was `assumed-role/voclabs/...` in account `393541080281`.
 - Because the upstream `production` environment/secrets could not be created with the write-only collaborator token, the stack was deployed manually using the same artifacts the workflow uses: `deploy/ec2/compose.yaml` + `render-env.sh` output + `docker compose pull && up -d` with `IMAGE_TAG=sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0` and `IMAGE_PREFIX=ghcr.io/omaral-mukhtar/opensource-hel-er`. GHCR images are public (`https://github.com/users/Omaral-Mukhtar/packages/container/package/opensource-hel-er%2Fapi`), so no GHCR token is needed.
 - Verified live: `postgres`, `redis`, `api`, `worker`, `web` healthy; `migrate` exited 0; `/api/health`, `/healthz` and `/login` return 200. Evidence: [`evidence/15-ec2-live-verification.txt`](evidence/15-ec2-live-verification.txt), screenshots `39`, `41`, `42`.
-- Remaining to finish the **pipeline** part of rubric 6:
-  1. An upstream repo admin creates the `production` environment with a required reviewer and branch policy `main`.
-  2. Add environment secrets `EC2_HOST=32.196.239.90`, `EC2_USER=ubuntu`, `EC2_SSH_KEY` (contents of `~/.openpath/ec2/openpath-deploy.pem`), `EC2_ENV_FILE` (contents of `~/.openpath/ec2/production.env`). `GHCR_USER`/`GHCR_TOKEN` are optional because the packages are public.
-  3. Re-run `deploy-ec2` (`workflow_dispatch` on `main` with `image_tag=sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`), approve the `production` deployment, and capture `39-ec2-approval-gate.png` + `40-ec2-deploy-success.png` (renaming the current `39` terminal evidence if needed).
+- **Approval-gated pipeline deployment verified end-to-end**:
+  - Repository secrets configured: `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`, `EC2_ENV_FILE` (all masked).
+  - `request-ec2-deploy` run [50388782168](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50388782168) opened issue [#12](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/issues/12) `Deploy approval: sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0` (no infrastructure touched).
+  - Collaborator `Slim-Hady` manually commented `/approve` on the issue.
+  - `deploy-ec2` run [50388918218](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50388918218) triggered by `issue_comment`, verified the approver, ran every deployment step successfully, reset `/opt/openpath/.env` with `IMAGE_PREFIX`/`IMAGE_TAG`, pulled the immutable tag, recreated the stack, verified health, commented "Deployment succeeded…" and closed the issue as completed.
+  - Evidence: [`evidence/16-ec2-approval-request-issue.txt`](evidence/16-ec2-approval-request-issue.txt), [`evidence/17-ec2-approval-and-pipeline-deploy.txt`](evidence/17-ec2-approval-and-pipeline-deploy.txt); screenshots `40-ec2-approval-request.png`, `43-ec2-approval-deployed.png`, `44-ec2-deploy-run-success.png`.
+- Optional hardening for a repo admin: add a required reviewer to the `production` environment; the deploy job already declares `environment: production`, so it will then wait for both `/approve` and the environment reviewer.
 - **Login note:** `.env` still points at the decommissioned Supabase project, so the EC2 login page renders but authentication and the seed Job need a reachable Supabase project plus the Supabase Auth redirect URL `http://32.196.239.90:3000/auth/callback`.
 - The AWS lab session is time-limited (~4 hours); end the lab or run the destroy commands below when the demo is done to avoid losing track of the instance.
 

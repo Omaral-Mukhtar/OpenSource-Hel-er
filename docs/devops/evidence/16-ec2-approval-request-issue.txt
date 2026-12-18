@@ -1,0 +1,5 @@
+$ gh issue view 12 --repo Omaral-Mukhtar/OpenSource-Hel-er --json number,title,state,author,body,url
+{"author":"app/github-actions","body":"## EC2 deployment approval\n\nImages: `ghcr.io/omaral-mukhtar/opensource-hel-er/{api,worker,web}:sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`\n\n- Comment `/approve` to deploy this exact tag to EC2. The commenter must have repository write access.\n- Comment `/reject` to cancel the request.\n\nThe `deploy-ec2` workflow verifies the approver, pulls the immutable tag on the instance, restarts the stack and checks `/api/health` before closing this issue.\n\n\u003c!-- image_tag: sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0 --\u003e","number":12,"state":"OPEN","title":"Deploy approval: sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0","url":"https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/issues/12"}
+
+$ gh run view 50388782168 --repo Omaral-Mukhtar/OpenSource-Hel-er --json status,conclusion,event,headSha,jobs --jq ...
+{"conclusion":"success","event":"workflow_dispatch","headSha":"f32f350a0251e09fe480ffad31b32972d7dd389b","status":"completed","url":null}

@@ -1,0 +1,17 @@
+$ gh issue view 12 --repo Omaral-Mukhtar/OpenSource-Hel-er --json number,title,state,comments --jq ...
+{"comments":[{"author":"Slim-Hady","body":"/approve"},{"author":"github-actions","body":"Deployment succeeded for `sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0` (approved by @Slim-Hady). Health: http://32.196.239.90:3000/api/health"}],"number":12,"state":"CLOSED","title":"Deploy approval: sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0"}
+
+$ gh run view 50388918218 --repo Omaral-Mukhtar/OpenSource-Hel-er --json status,conclusion,event,url,jobs --jq ...
+{"conclusion":"success","event":"issue_comment","jobs":[{"conclusion":"success","name":"Deploy to EC2","steps":[{"conclusion":"success","name":"Set up job"},{"conclusion":"success","name":"Run actions/checkout@v4"},{"conclusion":"success","name":"Verify approver permission and resolve request"},{"conclusion":"success","name":"Check production configuration"},{"conclusion":"success","name":"Configure SSH"},{"conclusion":"success","name":"Upload compose file"},{"conclusion":"success","name":"Install environment file"},{"conclusion":"success","name":"Log in to GHCR on the EC2 host"},{"conclusion":"success","name":"Pull images and restart the stack"},{"conclusion":"success","name":"Verify health endpoint"},{"conclusion":"success","name":"Post approval result"},{"conclusion":"success","name":"Post Run actions/checkout@v4"},{"conclusion":"success","name":"Complete job"}]}],"status":"completed","url":"https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50388918218"}
+
+$ ssh ubuntu@32.196.239.90 'cd /opt/openpath && docker compose ps -a'
+NAME                      SERVICE    STATUS
+openpath-ec2-api-1        api        Up 34 seconds (healthy)
+openpath-ec2-migrate-1    migrate    Exited (0) 34 seconds ago
+openpath-ec2-postgres-1   postgres   Up 5 minutes (healthy)
+openpath-ec2-redis-1      redis      Up 5 minutes (healthy)
+openpath-ec2-web-1        web        Up 28 seconds (healthy)
+openpath-ec2-worker-1     worker     Up 29 seconds (healthy)
+
+$ curl -s http://32.196.239.90:3000/api/health
+{"status":"ok","service":"osh-api","version":"0.1.0","revision":"dev","uptimeSeconds":35,"timestamp":"2026-12-18T21:10:29.329Z"}
