@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openpath-config
+  labels:
+    app.kubernetes.io/part-of: openpath
+data:
+  NODE_ENV: "production"
+  API_URL: "http://api:4000"
+  NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+  LOG_LEVEL: "info"
+  STORAGE_BUCKET: "cvs"
+  REDIS_URL: "redis://redis:6379"
+  WORKER_CONCURRENCY: "2"
+  WORKER_HEALTH_PORT: "4001"
+  GEMINI_MODEL: "gemini-2.5-flash"
+  AI_MAX_TOKENS_PER_USER: "20000"
+  AI_TEMPERATURE: "0.4"
+  AI_USAGE_LIMIT_USD: "5"
+  EMAIL_FROM: "OpenSource-helper <onboarding@resend.dev>"
+  GITHUB_PUBLIC_FALLBACK: "true"
+  AUTH_DEV_MODE: "false"

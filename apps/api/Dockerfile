@@ -25,7 +25,9 @@ RUN pnpm --filter @osh/contracts build \
  && pnpm --filter @osh/api build
 
 FROM node:22-alpine AS runner
-ENV NODE_ENV=production
+ARG APP_REVISION=dev
+ENV NODE_ENV=production \
+    APP_REVISION=${APP_REVISION}
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /app/node_modules ./node_modules

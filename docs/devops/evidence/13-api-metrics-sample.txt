@@ -1,0 +1,11 @@
+$ curl http://127.0.0.1:4000/metrics   # sample of OpenPath application metrics
+osh_http_requests_total{method="GET",route="/health",status="200"} 14
+osh_http_requests_total{method="GET",route="/health/ready",status="200"} 22
+osh_http_requests_total{method="GET",route="/metrics",status="200"} 7
+osh_http_request_duration_seconds_count{method="GET",route="/health",status="200"} 14
+osh_http_request_duration_seconds_count{method="GET",route="/health/ready",status="200"} 22
+osh_http_request_duration_seconds_count{method="GET",route="/metrics",status="200"} 7
+
+process_cpu_user_seconds_total 0.79355
+process_resident_memory_bytes 120930304
+nodejs_heap_size_used_bytes 32869360

@@ -1,0 +1,51 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: openpath-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: openpath
+spec:
+  groups:
+    - name: openpath.application
+      rules:
+        - alert: OpenPathApiDown
+          expr: up{namespace="openpath", service="api"} == 0 or absent(up{namespace="openpath", service="api"})
+          for: 1m
+          labels:
+            severity: critical
+            service: api
+          annotations:
+            summary: "OpenPath API is down"
+            description: "Prometheus has no healthy scrape target for the OpenPath API Service for more than 1 minute."
+
+        - alert: OpenPathApiNoReadyReplicas
+          expr: kube_deployment_status_replicas_ready{namespace="openpath", deployment="api"} == 0
+          for: 1m
+          labels:
+            severity: warning
+            service: api
+          annotations:
+            summary: "OpenPath API has no ready replicas"
+            description: "The api Deployment in namespace openpath has had zero ready replicas for more than 1 minute."
+
+        - alert: OpenPathApiHigh5xxRate
+          expr: |
+            (
+              sum(rate(osh_http_requests_total{namespace="openpath", status=~"5.."}[5m]))
+              /
+              sum(rate(osh_http_requests_total{namespace="openpath"}[5m]))
+              > 0.05
+            )
+            and on()
+            (
+              sum(rate(osh_http_requests_total{namespace="openpath"}[5m])) > 0.1
+            )
+          for: 2m
+          labels:
+            severity: warning
+            service: api
+          annotations:
+            summary: "OpenPath API 5xx error rate is above 5%"
+            description: "More than 5% of OpenPath API requests returned a 5xx status over the last 5 minutes."

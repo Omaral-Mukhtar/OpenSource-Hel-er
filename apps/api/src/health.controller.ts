@@ -18,6 +18,7 @@ export class HealthController {
       status: 'ok',
       service: 'osh-api',
       version: process.env.npm_package_version ?? '0.1.0',
+      revision: process.env.APP_REVISION ?? 'dev',
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     };

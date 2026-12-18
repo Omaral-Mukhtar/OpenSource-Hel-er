@@ -95,6 +95,7 @@ scripts/          setup, verify, seed, smoke, compose, Jira/Bruno generators
 - [`docs/engineering/decisions/`](docs/engineering/decisions/) — ADRs 0001–0006.
 - [`docs/Sprints/`](docs/Sprints/) — sprint scope, contracts, tests, velocity.
 - [`docs/PM1.md`](docs/PM1.md) — PM1 checklist with real artifacts.
+- [`docs/devops/README.md`](docs/devops/README.md) — Part B DevOps: Minikube/Kubernetes, Prometheus/Grafana and approval-gated EC2 deployment runbooks + evidence.
 - [`dev/README.md`](dev/README.md) — 30-minute credential setup (untracked).
 
 ## Security

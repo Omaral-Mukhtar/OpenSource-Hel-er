@@ -1,0 +1,69 @@
+Name:             web-6d4bb76c4f-m9hj8
+Namespace:        openpath
+Priority:         0
+Service Account:  default
+Node:             minikube/192.168.49.2
+Start Time:       Fri, 18 Dec 2026 21:44:19 +0200
+Labels:           app.kubernetes.io/component=frontend
+                  app.kubernetes.io/name=web
+                  app.kubernetes.io/part-of=openpath
+                  pod-template-hash=6d4bb76c4f
+Annotations:      <none>
+Status:           Running
+SeccompProfile:   RuntimeDefault
+IP:               10.244.0.7
+IPs:
+  IP:           10.244.0.7
+Controlled By:  ReplicaSet/web-6d4bb76c4f
+Containers:
+  web:
+    Container ID:   containerd://d6944382f4697b326cd1fd5c36f6f67c662060e9672eee3e6a72e6b4834a2b73
+    Image:          openpath/web:v1
+    Image ID:       sha256:a06b77d7d05ce3bc0377e314a6c447f8962d9fd608e58544e52abffa697c90ce
+    Port:           3000/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Running
+      Started:      Fri, 18 Dec 2026 21:44:20 +0200
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   192Mi
+    Liveness:   http-get http://:http/healthz delay=0s timeout=3s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/healthz delay=0s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/healthz delay=0s timeout=2s period=2s successThreshold=1 failureThreshold=30
+    Environment Variables from:
+      openpath-config   ConfigMap  Optional: false
+      openpath-secrets  Secret     Optional: false
+    Environment:
+      PORT:  3000
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-rvqtd (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-rvqtd:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  21m   default-scheduler  Successfully assigned openpath/web-6d4bb76c4f-m9hj8 to minikube
+  Normal  Pulled     21m   kubelet            spec.containers{web}: Container image "openpath/web:v1" already present on machine and can be accessed by the pod
+  Normal  Created    21m   kubelet            spec.containers{web}: Container created
+  Normal  Started    21m   kubelet            spec.containers{web}: Container started

@@ -1,0 +1,4 @@
+$ curl http://127.0.0.1:9090/api/v1/targets?state=active   # filtered to namespace=openpath
+OpenPath targets: 2
+api | http://10.244.0.30:4000/metrics | health= up | lastScrape= 2026-12-18T20:16:19.932590551Z
+api | http://10.244.0.31:4000/metrics | health= up | lastScrape= 2026-12-18T20:16:07.40355143Z
