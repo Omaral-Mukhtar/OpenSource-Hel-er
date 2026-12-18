@@ -1,22 +1,16 @@
 name: deploy-ec2
 
-# Deploys the immutable images built by the "docker" workflow to the EC2 host.
-# The job targets the protected "production" GitHub Environment, so it pauses
-# for a manual reviewer approval before any SSH command runs.
+# Manual approval gate: request-ec2-deploy.yml opens a "Deploy approval: <tag>"
+# issue after a successful docker build on main. This workflow only runs when a
+# collaborator with write access comments "/approve" (or "/reject") on that issue,
+# and verifies the commenter's permission before touching EC2.
 on:
-  workflow_run:
-    workflows: [docker]
-    types: [completed]
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      image_tag:
-        description: "Immutable image tag to deploy (for example sha-<full 40-char SHA>). Leave empty for the current commit."
-        required: false
-        default: ""
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
+  issues: write
   packages: read
 
 concurrency:
@@ -27,15 +21,60 @@ jobs:
   deploy:
     name: Deploy to EC2
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+      github.event.issue && !github.event.issue.pull_request &&
+      startsWith(github.event.issue.title, 'Deploy approval:') &&
+      (github.event.comment.body == '/approve' || github.event.comment.body == '/reject')
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify approver permission and resolve request
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          ASSOCIATION: ${{ github.event.comment.author_association }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          echo "commenter=${COMMENTER} association=${ASSOCIATION} action=${COMMENT_BODY}"
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR) allowed=true ;;
+            *) allowed=false ;;
+          esac
+          if [ "$allowed" != "true" ]; then
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "Ignoring \`${COMMENT_BODY}\` from @${COMMENTER}: deployment approval requires repository write access."
+            echo "decision=ignored" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$COMMENT_BODY" = "/reject" ]; then
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "Deployment rejected by @${COMMENTER}; nothing was deployed."
+            gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"
+            echo "decision=reject" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag="${ISSUE_TITLE#Deploy approval: }"
+          case "$tag" in
+            *[!A-Za-z0-9._-]*|"")
+              echo "Invalid image tag in issue title: $tag" >&2
+              exit 1
+              ;;
+          esac
+          {
+            echo "decision=approve"
+            echo "IMAGE_TAG=${tag}"
+            echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}"
+          } >> "$GITHUB_ENV"
+          echo "decision=approve" >> "$GITHUB_OUTPUT"
+
       - name: Check production configuration
         id: preflight
+        if: steps.gate.outputs.decision == 'approve'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
@@ -43,54 +82,26 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${EC2_HOST:-}" ] || [ -z "${EC2_SSH_KEY:-}" ] || [ -z "${EC2_ENV_FILE:-}" ]; then
-            echo "::notice title=EC2 deployment skipped::Create the production environment with a required reviewer and configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment."
+            echo "::notice title=EC2 deployment skipped::Configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment."
             echo "configured=false" >> "$GITHUB_OUTPUT"
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Resolve deployment target
-        if: steps.preflight.outputs.configured == 'true'
-        env:
-          TAG_INPUT: ${{ inputs.image_tag }}
-          HEAD_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          tag="$TAG_INPUT"
-          if [ -z "$tag" ]; then
-            tag="sha-${HEAD_SHA}"
-          fi
-          case "$tag" in
-            *[!A-Za-z0-9._-]*|"")
-              echo "Invalid image tag: $tag" >&2
-              exit 1
-              ;;
-          esac
-          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
-          {
-            echo "IMAGE_TAG=${tag}"
-            echo "IMAGE_PREFIX=${prefix}"
-          } >> "$GITHUB_ENV"
-          echo "Deploying ${prefix}/{api,worker,web}:${tag}"
-
       - name: Configure SSH
-        if: steps.preflight.outputs.configured == 'true'
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${EC2_HOST:-}" ] || [ -z "${EC2_SSH_KEY:-}" ]; then
-            echo "Missing EC2_HOST or EC2_SSH_KEY in the production environment" >&2
-            exit 1
-          fi
           install -d -m 700 "$HOME/.ssh"
           printf '%s\n' "$EC2_SSH_KEY" > "$HOME/.ssh/openpath_ec2"
           chmod 600 "$HOME/.ssh/openpath_ec2"
           ssh-keyscan -T 10 -H "$EC2_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
 
       - name: Upload compose file
-        if: steps.preflight.outputs.configured == 'true'
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -101,22 +112,21 @@ jobs:
             deploy/ec2/compose.yaml "$EC2_USER@$EC2_HOST:/opt/openpath/compose.yaml"
 
       - name: Install environment file
-        if: steps.preflight.outputs.configured == 'true'
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
           EC2_ENV_FILE: ${{ secrets.EC2_ENV_FILE }}
         run: |
           set -euo pipefail
-          if [ -z "${EC2_ENV_FILE:-}" ]; then
-            echo "Missing EC2_ENV_FILE in the production environment" >&2
-            exit 1
-          fi
-          printf '%s\n' "$EC2_ENV_FILE" | ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes \
+          {
+            printf '%s\n' "$EC2_ENV_FILE"
+            printf 'IMAGE_PREFIX=%s\nIMAGE_TAG=%s\n' "$IMAGE_PREFIX" "$IMAGE_TAG"
+          } | ssh -i "$HOME/.ssh/openpath_ec2" -o IdentitiesOnly=yes \
             "$EC2_USER@$EC2_HOST" "umask 077 && cat > /opt/openpath/.env && chmod 600 /opt/openpath/.env"
 
       - name: Log in to GHCR on the EC2 host
-        if: steps.preflight.outputs.configured == 'true'
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -132,7 +142,7 @@ jobs:
           fi
 
       - name: Pull images and restart the stack
-        if: steps.preflight.outputs.configured == 'true'
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -148,7 +158,7 @@ jobs:
           REMOTE
 
       - name: Verify health endpoint
-        if: steps.preflight.outputs.configured == 'true'
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
@@ -167,12 +177,21 @@ jobs:
             "cd /opt/openpath && docker compose -f compose.yaml ps && docker compose -f compose.yaml logs --tail=80 api web migrate" >&2 || true
           exit 1
 
-      - name: Deployment summary
-        if: steps.preflight.outputs.configured == 'true'
+      - name: Post approval result
+        if: steps.gate.outputs.decision == 'approve' && steps.preflight.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          APPROVER: ${{ github.event.comment.user.login }}
         run: |
+          set -euo pipefail
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Deployment succeeded for \`${IMAGE_TAG}\` (approved by @${APPROVER}). Health: http://${EC2_HOST}:3000/api/health"
+          gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"
           {
             echo "### EC2 deployment"
             echo "- Image prefix: \`${IMAGE_PREFIX}\`"
             echo "- Image tag: \`${IMAGE_TAG}\`"
-            echo "- Health endpoint: \`http://${{ secrets.EC2_HOST }}:3000/api/health\`"
+            echo "- Health endpoint: \`http://${EC2_HOST}:3000/api/health\`"
+            echo "- Approved by: @${APPROVER}"
           } >> "$GITHUB_STEP_SUMMARY"

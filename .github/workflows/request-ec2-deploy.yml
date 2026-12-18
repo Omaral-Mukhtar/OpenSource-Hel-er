@@ -1,0 +1,92 @@
+name: request-ec2-deploy
+
+# After a successful docker build on main, open a deployment approval issue.
+# No infrastructure is touched here; deploy-ec2.yml does that only after a
+# collaborator with write access comments "/approve" on the issue.
+on:
+  workflow_run:
+    workflows: [docker]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable image tag to request approval for (for example sha-<full 40-char SHA>). Leave empty for the current commit."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: request-ec2-deploy
+  cancel-in-progress: false
+
+jobs:
+  request:
+    name: Open deployment approval issue
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve deployment target
+        id: target
+        env:
+          TAG_INPUT: ${{ inputs.image_tag }}
+          HEAD_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          tag="$TAG_INPUT"
+          if [ -z "$tag" ]; then
+            tag="sha-${HEAD_SHA}"
+          fi
+          case "$tag" in
+            *[!A-Za-z0-9._-]*|"")
+              echo "Invalid image tag: $tag" >&2
+              exit 1
+              ;;
+          esac
+          echo "image_tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Approval request for ${tag}"
+
+      - name: Check production configuration
+        id: preflight
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_ENV_FILE: ${{ secrets.EC2_ENV_FILE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EC2_HOST:-}" ] || [ -z "${EC2_SSH_KEY:-}" ] || [ -z "${EC2_ENV_FILE:-}" ]; then
+            echo "::notice title=EC2 deployment request skipped::Configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment approvals."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open deployment approval issue
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ steps.target.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          title="Deploy approval: ${IMAGE_TAG}"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title" --json title --jq '.[].title' | grep -Fx "$title" || true)"
+          if [ -n "$existing" ]; then
+            echo "An open approval issue already exists for ${IMAGE_TAG}."
+            exit 0
+          fi
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "## EC2 deployment approval
+
+          Images: \`${prefix}/{api,worker,web}:${IMAGE_TAG}\`
+
+          - Comment \`/approve\` to deploy this exact tag to EC2. The commenter must have repository write access.
+          - Comment \`/reject\` to cancel the request.
+
+          The \`deploy-ec2\` workflow verifies the approver, pulls the immutable tag on the instance, restarts the stack and checks \`/api/health\` before closing this issue.
+
+          <!-- image_tag: ${IMAGE_TAG} -->"

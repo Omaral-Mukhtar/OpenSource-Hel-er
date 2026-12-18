@@ -33,7 +33,7 @@ services:
     restart: unless-stopped
 
   migrate:
-    image: ${IMAGE_PREFIX:-ghcr.io/slim-hady/openpath}/api:${IMAGE_TAG:?IMAGE_TAG is required}
+    image: ${IMAGE_PREFIX:-ghcr.io/omaral-mukhtar/opensource-hel-er}/api:${IMAGE_TAG:?IMAGE_TAG is required}
     env_file: .env
     environment:
       NODE_ENV: production
@@ -54,7 +54,7 @@ services:
     restart: "no"
 
   api:
-    image: ${IMAGE_PREFIX:-ghcr.io/slim-hady/openpath}/api:${IMAGE_TAG:?IMAGE_TAG is required}
+    image: ${IMAGE_PREFIX:-ghcr.io/omaral-mukhtar/opensource-hel-er}/api:${IMAGE_TAG:?IMAGE_TAG is required}
     env_file: .env
     environment:
       NODE_ENV: production
@@ -79,7 +79,7 @@ services:
     restart: unless-stopped
 
   worker:
-    image: ${IMAGE_PREFIX:-ghcr.io/slim-hady/openpath}/worker:${IMAGE_TAG:?IMAGE_TAG is required}
+    image: ${IMAGE_PREFIX:-ghcr.io/omaral-mukhtar/opensource-hel-er}/worker:${IMAGE_TAG:?IMAGE_TAG is required}
     env_file: .env
     environment:
       NODE_ENV: production
@@ -110,7 +110,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ${IMAGE_PREFIX:-ghcr.io/slim-hady/openpath}/web:${IMAGE_TAG:?IMAGE_TAG is required}
+    image: ${IMAGE_PREFIX:-ghcr.io/omaral-mukhtar/opensource-hel-er}/web:${IMAGE_TAG:?IMAGE_TAG is required}
     env_file: .env
     environment:
       NODE_ENV: production

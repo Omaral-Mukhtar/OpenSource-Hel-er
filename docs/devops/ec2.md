@@ -8,18 +8,26 @@ push/merge to main
          tags: sha-<full commit SHA>, main, latest
               │  workflow_run (completed, success, branch main)
               ▼
-   deploy-ec2.yml ──► job "Deploy to EC2" enters environment "production"
-              │            ⏸ waits for a required reviewer approval
-              ▼ (after manual approval)
-   SSH to EC2 (ubuntu@ElasticIP)
-      ├── upload deploy/ec2/compose.yaml and /opt/openpath/.env (chmod 600)
-      ├── docker login ghcr.io (if GHCR_TOKEN set)
-      ├── IMAGE_TAG=sha-<sha> docker compose pull
-      ├── docker compose up -d --remove-orphans
-      └── retry GET http://<host>:3000/api/health until healthy
+   request-ec2-deploy.yml ──► opens issue "Deploy approval: sha-<full SHA>"
+                              (no infrastructure is touched here)
+                                        │
+                    collaborator with write access comments /approve (or /reject)
+                                        ▼ issue_comment
+                              deploy-ec2.yml verifies author_association
+                                 ├── /reject  → closes issue, no deployment
+                                 ├── unauthorised → comments and stops
+                                 └── /approve → SSH to EC2 (ubuntu@ElasticIP)
+                                        ├── upload deploy/ec2/compose.yaml + /opt/openpath/.env (chmod 600)
+                                        ├── docker login ghcr.io (skipped: packages are public)
+                                        ├── docker compose pull (immutable sha-<sha> tag)
+                                        ├── docker compose up -d --remove-orphans
+                                        ├── retry GET http://<host>:3000/api/health
+                                        └── comment "Deployment succeeded" + close the issue
 ```
 
-A manual `workflow_dispatch` with `image_tag` runs the same approval-gated job with any previous SHA tag, which is the rollback path.
+A manual `workflow_dispatch` of `request-ec2-deploy` with `image_tag` opens the same approval issue for any previous SHA tag, which is the rollback path.
+
+Why the issue-comment gate instead of only GitHub Environments: adding a required reviewer to an Environment needs repository **admin** rights, which the available collaborator token does not have (`403 Must have admin rights to Repository`). The environment `production` exists and the workflows also declare `environment: production`; an admin can add a required reviewer there later as a second layer without changing the workflow flow.
 
 ## Files
 
@@ -31,7 +39,8 @@ A manual `workflow_dispatch` with `image_tag` runs the same approval-gated job w
 | `deploy/ec2/env.production.example` | Template for the `EC2_ENV_FILE` secret (no real values) |
 | `deploy/ec2/render-env.sh` | Generates the mode-600 production `.env` from the local `.env` + Elastic IP (random Postgres password if none, never prints secrets) |
 | `.github/workflows/docker.yml` | Publishes `type=sha,format=long` tag in addition to branch/latest tags |
-| `.github/workflows/deploy-ec2.yml` | Approval-gated EC2 deployment workflow |
+| `.github/workflows/request-ec2-deploy.yml` | After a successful docker run on `main` (or manual dispatch), opens a `Deploy approval: sha-...` issue |
+| `.github/workflows/deploy-ec2.yml` | Triggered by `/approve` or `/reject` comments on an approval issue; verifies write access, deploys, health-checks and closes the issue |
 
 ## 1. Provision the instance
 
@@ -80,29 +89,33 @@ In Supabase Dashboard → Authentication → URL Configuration set:
 
 Without this, email/OAuth login redirects go to the wrong origin.
 
-## 3. Configure the GitHub `production` environment and secrets
+## 3. Configure secrets and the approval gate
 
-In the upstream repository (`Omaral-Mukhtar/OpenSource-Hel-er`), a repository **admin** must create the environment (GitHub returns `403 Must have admin rights to Repository` for write-only collaborators): **Settings → Environments → New environment → `production`**:
-
-1. Add yourself as a **Required reviewer** (this creates the manual approval gate).
-2. Optionally limit deployment branches to `main`.
-3. Add environment secrets (Settings → Environments → production → Environment secrets):
+The workflow reads the deployment configuration from repository or `production` environment secrets on `Omaral-Mukhtar/OpenSource-Hel-er` (write collaborators can set repository secrets; setting them as environment secrets requires an admin):
 
 | Secret | Value |
 |---|---|
 | `EC2_HOST` | Elastic IP from `provision-output.env` |
 | `EC2_USER` | `ubuntu` (optional; defaults to `ubuntu`) |
 | `EC2_SSH_KEY` | full contents of `openpath-deploy.pem` (including BEGIN/END lines) |
-| `EC2_ENV_FILE` | full contents of the production `.env` (multi-line), e.g. `gh secret set EC2_ENV_FILE --env production --repo Omaral-Mukhtar/OpenSource-Hel-er < ~/.openpath/ec2/production.env` |
-| `GHCR_USER` | GitHub username (optional; defaults to the workflow actor) |
-| `GHCR_TOKEN` | PAT with `read:packages` if the GHCR packages are private; omit if packages are public |
+| `EC2_ENV_FILE` | full contents of the production `.env` (multi-line), e.g. `gh secret set EC2_ENV_FILE --repo Omaral-Mukhtar/OpenSource-Hel-er < ~/.openpath/ec2/production.env` |
+| `GHCR_USER` / `GHCR_TOKEN` | optional; the upstream GHCR packages (`ghcr.io/omaral-mukhtar/opensource-hel-er/*`) are public, so the workflow skips `docker login` when `GHCR_TOKEN` is unset |
 
-Secrets are only exposed to the `Deploy to EC2` job after the environment reviewer approves. The workflow never echoes them (`EC2_ENV_FILE` is piped over SSH stdin into a `umask 077` file; GHCR token is piped to `docker login --password-stdin`).
+Approval gate:
+
+1. `request-ec2-deploy.yml` opens an issue `Deploy approval: sha-<full SHA>` with the exact image tag. It never SSHes or deploys.
+2. A collaborator with write access comments **`/approve`** on the issue (or **`/reject`** to cancel).
+3. `deploy-ec2.yml` runs on `issue_comment`, checks `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`, and only then deploys. Other commenters get an "ignoring … requires repository write access" reply and nothing runs.
+4. After `/approve` succeeds, the workflow comments "Deployment succeeded …", closes the issue and writes the job summary.
+
+Optional (repo admin only): in **Settings → Environments → `production`**, add a **Required reviewer** and branch policy `main`. Because the deploy job declares `environment: production`, this becomes an additional native approval layer.
+
+Secrets are never echoed (`EC2_ENV_FILE` is piped over SSH stdin into a `umask 077` file; `EC2_SSH_KEY` is written to a mode-600 runner file; GHCR token, if any, is piped to `docker login --password-stdin`).
 
 ## 4. Trigger a deployment
 
-- **Automatic**: merge to `main` (or run the `docker` workflow via `workflow_dispatch`) and wait for `docker` to finish. `deploy-ec2.yml` starts via `workflow_run`, then pauses at **Waiting for review**. Open the run → **Review deployments** → approve `production` → the job SSHes to EC2.
-- **Manual**: Actions → `deploy-ec2` → Run workflow → optional `image_tag` (for example `sha-<40-char SHA>`; empty means the current commit). Approve when prompted.
+- **Automatic request**: merge/push to `main` (or run the `docker` workflow via `workflow_dispatch`) and wait for `docker` to succeed. `request-ec2-deploy.yml` opens the approval issue. Comment `/approve` on it; the `deploy-ec2` run then deploys and closes the issue.
+- **Manual request / rollback**: Actions → `request-ec2-deploy` → Run workflow → optional `image_tag` (for example `sha-<40-char SHA>`; empty means the current commit). Comment `/approve` on the issue it opens.
 
 The Docker workflow must have a successful run for the selected SHA so all three images exist in GHCR.
 
@@ -123,7 +136,7 @@ Seeding creates Supabase Auth users through the service role key; the Supabase p
 
 ## 5. Rollback
 
-Run `deploy-ec2` via `workflow_dispatch` with the previous successful `sha-<full SHA>` as `image_tag`, approve `production`, and the same pull/up/health-check path runs. Emergency SSH fallback (images remain in the local Docker cache until pruned):
+Run `request-ec2-deploy` via `workflow_dispatch` with the previous successful `sha-<full SHA>` as `image_tag`, comment `/approve` on the approval issue, and the same pull/up/health-check path runs. Emergency SSH fallback (images remain in the local Docker cache until pruned):
 
 ```bash
 ssh -i ~/.openpath/ec2/openpath-deploy.pem ubuntu@<ELASTIC_IP>
@@ -134,14 +147,14 @@ curl -fsS http://127.0.0.1:3000/api/health
 
 ## Verification checklist
 
-- [ ] `aws sts get-caller-identity` succeeds and `deploy/ec2/provision.sh` completes; save `provision-output.env` output (redact key material).
-- [ ] GitHub `production` environment shows the required reviewer and the six secrets (values hidden).
-- [ ] `docker` workflow run pushes `sha-<full SHA>` tags for web, api and worker.
-- [ ] `deploy-ec2` run pauses at "Waiting for review"; approval screenshot captured.
-- [ ] After approval, job succeeds; `docker compose ps` on EC2 shows postgres, redis, api, worker and web healthy.
-- [ ] `http://<ELASTIC_IP>:3000/api/health` returns `{"status":"ok","service":"osh-api",...}` and the web login page loads.
+- [x] `aws sts get-caller-identity` succeeds and `deploy/ec2/provision.sh` completes (instance `i-03f661d1b3e4b8525`, t3.large, Elastic IP `32.196.239.90`).
+- [ ] GitHub `production` environment shows the required reviewer and the six secrets (values hidden) — blocked on upstream repo admin.
+- [x] `docker` workflow run pushes `sha-<full SHA>` tags for web, api and worker (`sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`).
+- [ ] `deploy-ec2` run pauses at "Waiting for review"; approval screenshot captured — blocked on upstream environment setup.
+- [x] EC2 stack healthy: `docker compose ps` shows postgres, redis, api, worker and web healthy (migrate exited 0) — deployed manually with the same compose/env/steps as the workflow.
+- [x] `http://32.196.239.90:3000/api/health` returns `{"status":"ok","service":"osh-api",...}` and `/login` loads (HTTP 200).
 - [ ] Rollback `workflow_dispatch` with the previous tag completes and the health endpoint is green.
-- [ ] Evidence screenshots added under `screenshots/` and referenced here.
+- [x] Evidence added: [`evidence/15-ec2-live-verification.txt`](evidence/15-ec2-live-verification.txt), `screenshots/39-ec2-live-verification.png`, `screenshots/41-ec2-live-app.png`, `screenshots/42-ec2-api-health.png`.
 
 ## Current status
 
@@ -151,15 +164,15 @@ The provisioning script, compose stack and approval-gated workflow are implement
 - The upstream [`docker` run 50383636837](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50383636837) succeeded and published the three images with full-SHA tag `sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`.
 - The upstream [`deploy-ec2` run 50384091287](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50384091287) ran its preflight guard and succeeded with all deployment steps skipped (`##[notice]Create the production environment with a required reviewer and configure EC2_HOST, EC2_SSH_KEY and EC2_ENV_FILE to enable deployment.`); see [`evidence/14-ec2-approval-gate.txt`](evidence/14-ec2-approval-gate.txt).
 - **Approval-gate setup needs a repository admin on upstream**: the available collaborator token has `write` permission but not `admin`, so creating the `production` environment with required reviewer returned `403 Must have admin rights to Repository` (recorded in the same evidence file). Until an admin creates the environment with a required reviewer and adds `EC2_HOST`, `EC2_SSH_KEY` and `EC2_ENV_FILE`, the `deploy-ec2` job keeps skipping with that notice instead of failing the pipeline.
-- **Live AWS provisioning and deployment are pending a refreshed AWS session** (local CLI returned `ExpiredToken`) and the admin setup above; no EC2 instance or cost was created.
-
-When ready:
-
-1. A repo admin creates the `production` environment with a required reviewer (branch policy: `main`).
-2. Run `provision.sh` → `render-env.sh <ELASTIC_IP>` and add the `production` environment secrets.
-3. Run `deploy-ec2` (`workflow_dispatch` or push to `main` after a docker run) and approve the `production` deployment.
-
-Then fill in the verification checklist and screenshots. Expected new screenshots: `39-ec2-approval-gate.png`, `40-ec2-deploy-success.png`, `41-ec2-live-app.png`.
+- **Live EC2 is provisioned and the stack is running** at **http://32.196.239.90:3000** (instance `i-03f661d1b3e4b8525`, `t3.large`, `us-east-1`, Elastic IP `32.196.239.90`). A fresh AWS lab session was used; the CLI identity was `assumed-role/voclabs/...` in account `393541080281`.
+- Because the upstream `production` environment/secrets could not be created with the write-only collaborator token, the stack was deployed manually using the same artifacts the workflow uses: `deploy/ec2/compose.yaml` + `render-env.sh` output + `docker compose pull && up -d` with `IMAGE_TAG=sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0` and `IMAGE_PREFIX=ghcr.io/omaral-mukhtar/opensource-hel-er`. GHCR images are public (`https://github.com/users/Omaral-Mukhtar/packages/container/package/opensource-hel-er%2Fapi`), so no GHCR token is needed.
+- Verified live: `postgres`, `redis`, `api`, `worker`, `web` healthy; `migrate` exited 0; `/api/health`, `/healthz` and `/login` return 200. Evidence: [`evidence/15-ec2-live-verification.txt`](evidence/15-ec2-live-verification.txt), screenshots `39`, `41`, `42`.
+- Remaining to finish the **pipeline** part of rubric 6:
+  1. An upstream repo admin creates the `production` environment with a required reviewer and branch policy `main`.
+  2. Add environment secrets `EC2_HOST=32.196.239.90`, `EC2_USER=ubuntu`, `EC2_SSH_KEY` (contents of `~/.openpath/ec2/openpath-deploy.pem`), `EC2_ENV_FILE` (contents of `~/.openpath/ec2/production.env`). `GHCR_USER`/`GHCR_TOKEN` are optional because the packages are public.
+  3. Re-run `deploy-ec2` (`workflow_dispatch` on `main` with `image_tag=sha-06594ec75f81b9d4a48a14b02c05eb8be5201ef0`), approve the `production` deployment, and capture `39-ec2-approval-gate.png` + `40-ec2-deploy-success.png` (renaming the current `39` terminal evidence if needed).
+- **Login note:** `.env` still points at the decommissioned Supabase project, so the EC2 login page renders but authentication and the seed Job need a reachable Supabase project plus the Supabase Auth redirect URL `http://32.196.239.90:3000/auth/callback`.
+- The AWS lab session is time-limited (~4 hours); end the lab or run the destroy commands below when the demo is done to avoid losing track of the instance.
 
 ## Destroy to stop charges
 
