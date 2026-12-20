@@ -8,12 +8,20 @@ Scope: 62 stories, **219 story points**. Planned points by sprint: 41, 46, 45,
 | Sprint | Stories | Planned | Accepted | Actual velocity | Estimation error |
 |---|---|---:|---:|---:|---:|
 | 0 — setup | 0 | 0 | 0 | 0 | 0 |
-| 1 — foundation | 14 | 41 | 41 | 41 | 0 |
+| 1 — foundation | 14 | 41 | 35* | 35* | 6* |
 | 2 — discovery/matching | 13 | 46 | 46 | 46 | 0 |
 | 3 — onboarding/guide/progress | 12 | 45 | 45 | 45 | 0 |
 | 4 — sync/notifications/gamification/admin | 11 | 47 | 47 | 47 | 0 |
 | 5 — community/public/learning/release | 12 | 40 | 40 | 40 | 0 |
-| **Total** | **62** | **219** | **219** | — | **0** |
+| **Total** | **62** | **219** | **213*** | — | **6*** |
+
+\* Sprint 1 is code-complete for all 14 stories, but the 2026-10-29 review
+accepts **35/41 points (12/14 stories)**. US-1.3 (reset email delivery) and
+US-1.4 (real GitHub OAuth round-trip) are waiting on external provider checks.
+The 41 figure is code-complete, not accepted. Use 35 in the Jira sprint report
+until those two checks are recorded in `Sprints/sprint1/03-review.md`.
+
+![Sprint velocity and final burndown](burndown-velocity.png)
 
 **Honesty note:** all five sprints were delivered in one continuous vertical
 build, so “actual” is acceptance-based, not calendar-based. The build log
@@ -36,7 +44,10 @@ estimate correction below.
 
 ## 3. Estimation error and corrected plan
 
-- **Story points:** 0 error — every planned story met its acceptance criteria.
+- **Story points:** Sprint 1 has a **6-point estimation gap** (35/41 accepted);
+  the two open stories are external provider checks, not missing code. The other
+  four sprints were accepted as planned. Do not report 41 accepted for Sprint 1
+  until the manual provider checks are recorded.
 - **Time:** the original plan assumed credentials and Docker were ready. They
   were not: Node/pnpm were missing, the Docker group was stale, and the
   Supabase DB password was unavailable. Those are now prerequisites in
