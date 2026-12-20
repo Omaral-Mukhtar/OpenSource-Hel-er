@@ -13,6 +13,7 @@ the `SonarQube Quality Gate` stage in [`Jenkinsfile`](../../Jenkinsfile).
 | Organization | `omaral-mukhtar` | `sonar.organization` |
 | Project key | `Omaral-Mukhtar_OpenSource-Hel-er` | `sonar.projectKey` |
 | Auth secret | `SONAR_TOKEN` (GitHub Actions secret / Jenkins credential) | never committed |
+| Java test classification | `sonar.tests=qa/java-domain/src/test/java` + `sonar.java.test.binaries` | test sources excluded from coverage denominator |
 | Java coverage input | `qa/java-domain/target/site/jacoco/jacoco.xml` | `sonar.coverage.jacoco.xmlReportPaths` |
 | TypeScript coverage input | `apps/api/coverage/lcov.info` | `sonar.javascript.lcov.reportPaths` |
 | Quality Gate enforcement | `sonar.qualitygate.wait=true` (`timeout=300`) | fails CI when Quality Gate is RED |
