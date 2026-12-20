@@ -48,7 +48,9 @@ The `sonarqube` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.y
 ## Dashboard & Evidence
 
 - Live dashboard: `https://sonarcloud.io/summary/overall?id=Omaral-Mukhtar_OpenSource-Hel-er`
-- Screenshots in [`screenshots/`](../../screenshots):
-  - `04-sonarqube-quality-gate.png` — SonarCloud overview with Quality Gate status and code quality ratings
-  - `05-sonarqube-measures-coverage.png` — SonarCloud coverage breakdown
-  - `06-github-actions-sonarqube-job.png` — GitHub Actions `sonarqube` job passing the Quality Gate
+- Passing CI run with the `sonarqube` job: <https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50563510912>
+- Local QA evidence: [`docs/qa/screenshots/`](screenshots/) (`jacoco-coverage.png`, `junit-tests.png`, `jenkins-pipeline.png`, `jenkins-build.png`)
+
+SonarCloud's Automatic Analysis is disabled for this project, `sonar-project.properties`
+excludes `**/*.spec.ts`, `**/*.test.ts` and `qa/java-domain/src/test/**` from the
+analysis scope, and the Quality Gate waits for the scan result (`sonar.qualitygate.wait=true`).

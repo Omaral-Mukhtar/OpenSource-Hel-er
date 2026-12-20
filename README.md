@@ -390,7 +390,7 @@ a second layer without changing the workflow.
 
 **Pipeline evidence:**
 
-- CI on `main` (all jobs green): <https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50383636513>
+- CI on `main` (all 10 jobs green, including the SonarQube Quality Gate): <https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50563510912>
 - Docker publish on `main`: <https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50383636837>
 - Approval request issue #12 and deploy run: <https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50388918218>
 - QA write-ups: [`docs/qa/sonarqube.md`](docs/qa/sonarqube.md),

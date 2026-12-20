@@ -58,8 +58,8 @@ Each member explains their own part.
 
 | Rubric | Evidence |
 |---|---|
-| CI pipeline and tests | `.github/workflows/ci.yml`, `screenshots/`, `docs/qa/screenshots/` |
-| SonarQube | <https://sonarcloud.io/summary/overall?id=Omaral-Mukhtar_OpenSource-Hel-er>; `docs/qa/sonarqube.md` |
+| CI pipeline and tests | [main CI run 50563510912](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50563510912) (all 10 jobs green), `.github/workflows/ci.yml`, `screenshots/`, `docs/qa/screenshots/` |
+| SonarQube | <https://sonarcloud.io/summary/overall?id=Omaral-Mukhtar_OpenSource-Hel-er>; [sonarqube job](https://github.com/Omaral-Mukhtar/OpenSource-Hel-er/actions/runs/50563510912/job/156018485458); `docs/qa/sonarqube.md` |
 | GHCR images | `ghcr.io/omaral-mukhtar/opensource-hel-er/{web,api,worker}`; `docker` run 50383636837 |
 | Kubernetes scaling / rolling update / rollback | `docs/devops/kubernetes.md`, `docs/devops/evidence/01`–`07`, `screenshots/29`–`33` |
 | Prometheus / Grafana dashboard and alert | `docs/devops/monitoring.md`, `docs/devops/evidence/08`–`13`, `screenshots/34`–`38` |
