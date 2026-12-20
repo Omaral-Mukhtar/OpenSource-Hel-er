@@ -17,6 +17,7 @@ spec:
         app.kubernetes.io/component: migration
         app.kubernetes.io/part-of: openpath
     spec:
+      automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:
         runAsNonRoot: true

@@ -75,5 +75,5 @@ ENABLE_SCHEDULER=true
 SEED_PASSWORD=$(read_env SEED_PASSWORD 'OpenSource!2026')
 EOF
 chmod 600 "$OUT"
-echo "Wrote ${OUT} (mode 600) for http://${PUBLIC_IP}:3000"
+echo "Wrote ${OUT} (mode 600) for ${PUBLIC_IP}:3000 (demo HTTP endpoint)"
 echo "Upload it as the production environment secret: gh secret set EC2_ENV_FILE --env production --repo Omaral-Mukhtar/OpenSource-Hel-er < ${OUT}"
